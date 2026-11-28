@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Icon, type IconName } from "../../components/Icon";
 import { ErrorNote, PageHeader } from "../../components/ui";
 import { api } from "../../lib/api";
@@ -36,15 +37,47 @@ function Switch({ on, locked, busy, label, onChange }: { on: boolean; locked?: b
   );
 }
 
-function Row({ icon, title, hint, children }: { icon: React.ReactNode; title: string; hint: string; children: React.ReactNode }) {
+// One sign-in method: icon, name, a short hint and its switch. "How it works" opens the longer explanation inside the row.
+function Row({
+  icon,
+  title,
+  hint,
+  details,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  hint: string;
+  details: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3.5">
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center text-ink-soft">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-ink">{title}</p>
-        <p className="text-xs text-muted">{hint}</p>
+    <div className="rounded-xl border border-line bg-surface">
+      <div className="flex items-center gap-3 px-4 py-3.5">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center text-ink-soft">{icon}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-ink">{title}</p>
+          <p className="text-xs text-muted">{hint}</p>
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-controls={id}
+            className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-ink-soft transition hover:text-ink"
+          >
+            How it works
+            <ChevronDown className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} strokeWidth={2} />
+          </button>
+        </div>
+        {children}
       </div>
-      {children}
+      {open && (
+        <div id={id} className="border-t border-line px-4 py-3 pl-12 text-xs leading-relaxed text-ink-soft">
+          {details}
+        </div>
+      )}
     </div>
   );
 }
@@ -91,6 +124,7 @@ export function AuthenticationPage() {
               ? "Turn on email or passkeys first. An app needs at least one of Google, email or passkeys."
               : "Let people sign in with their Google account."
           }
+          details="People who sign in with Google get a Beacon wallet and appear in your Users list and monthly active users with their Google email. Each Google account has its own wallet in this app."
         >
           <Switch
             on={googleOn}
@@ -105,6 +139,13 @@ export function AuthenticationPage() {
           icon={<Icon name={walletIcon} className="h-5 w-5" />}
           title="External wallets"
           hint="Let people connect Freighter, xBull, LOBSTR, Hana, Albedo or Rabet. Shown next to Google when they sign in."
+          details={
+            <>
+              People who connect an external wallet keep their own keys. <code className="font-mono">sendPayment</code> and{" "}
+              <code className="font-mono">signTransaction</code> still work: their wallet asks them to approve each one. They are
+              not added to your Users list or your monthly active users.
+            </>
+          }
         >
           <Switch on={walletsOn} busy={busy} label="External wallets" onChange={(next) => void setMethod("wallets", next)} />
         </Row>
@@ -113,6 +154,7 @@ export function AuthenticationPage() {
           icon={<Icon name="mail" className="h-5 w-5" />}
           title="Email"
           hint="Let people sign in with a 6-digit code sent to their email. Shown at the top of the sign-in window."
+          details="People who sign in with email get a Beacon wallet, the same as with Google, and appear in your Users list and monthly active users with their email address. Each email has its own wallet."
         >
           <Switch on={emailOn} locked={isLast(emailOn)} busy={busy} label="Email" onChange={(next) => void setMethod("email", next)} />
         </Row>
@@ -121,33 +163,12 @@ export function AuthenticationPage() {
           icon={<Icon name="passkey" className="h-5 w-5" />}
           title="Passkeys"
           hint="Let people sign in with their fingerprint, face or screen lock. Shown next to Google when they sign in."
+          details="People who use a passkey get a Beacon wallet, the same as with Google, and appear in your Users list and monthly active users. They have no email. A passkey is kept by their device or password manager."
         >
           <Switch on={passkeyOn} locked={isLast(passkeyOn)} busy={busy} label="Passkeys" onChange={(next) => void setMethod("passkey", next)} />
         </Row>
 
         {error && <ErrorNote>{error}</ErrorNote>}
-
-        {emailOn && (
-          <p className="px-1 text-xs leading-relaxed text-muted">
-            People who sign in with email get a Beacon wallet, the same as with Google, and appear in your Users list and monthly
-            active users with their email address. Each email has its own wallet.
-          </p>
-        )}
-
-        {passkeyOn && (
-          <p className="px-1 text-xs leading-relaxed text-muted">
-            People who use a passkey get a Beacon wallet, the same as with Google, and appear in your Users list and monthly active
-            users. They have no email. A passkey is kept by their device or password manager.
-          </p>
-        )}
-
-        {walletsOn && (
-          <p className="px-1 text-xs leading-relaxed text-muted">
-            People who connect an external wallet keep their own keys. <code className="font-mono">sendPayment</code> and{" "}
-            <code className="font-mono">signTransaction</code> still work: their wallet asks them to approve each one. They are not
-            added to your Users list or your monthly active users.
-          </p>
-        )}
       </div>
     </>
   );
