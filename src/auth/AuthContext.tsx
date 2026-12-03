@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, setToken, setUnauthorizedHandler } from "../lib/api";
-import { appsCache } from "../lib/cache";
+import { appUsersCache, appsCache } from "../lib/cache";
 
 // The developer's session is kept in this tab's sessionStorage: this is a first-party site (not an iframe),
 // and it is gone when the tab closes. The session itself lasts 1 hour; after that the server says 401 and
@@ -44,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     appsCache.clear();
+    appUsersCache.clear();
     setToken(null);
     writeSaved(null);
     setSaved(null);

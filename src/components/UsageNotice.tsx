@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Bell } from "lucide-react";
 import { api, type Billing } from "../lib/api";
 import { WarnNote } from "./ui";
 
-// A heads-up on the Apps page when a plan is nearly or fully used (the warning points set in pricing/plans.json: 80% and 100%).
-export function UsageNotice() {
+export function UsageNotice({ compact = false }: { compact?: boolean }) {
   const [billing, setBilling] = useState<Billing | null>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     api
@@ -14,20 +15,52 @@ export function UsageNotice() {
       .catch(() => undefined); // the page works without it
   }, []);
 
-  if (!billing?.limits) return null;
-  const name = billing.plans.find((p) => p.id === billing.plan)?.name ?? billing.plan;
-  const { monthlyActiveUsers: users, apps } = billing.usage;
-  const userLimit = billing.limits.monthlyActiveUsers;
-  const appLimit = billing.limits.apps;
-
   let message: string | null = null;
-  if (userLimit !== null && users >= userLimit) {
-    message = `Your apps have reached the ${userLimit.toLocaleString()} monthly active users in your ${name} plan.`;
-  } else if (userLimit !== null && users >= userLimit * 0.8) {
-    message = `Your apps are using ${users.toLocaleString()} of the ${userLimit.toLocaleString()} monthly active users in your ${name} plan.`;
-  } else if (appLimit !== null && apps >= appLimit) {
-    message = `You are using all ${appLimit} apps in your ${name} plan.`;
+  if (billing?.limits) {
+    const name = billing.plans.find((p) => p.id === billing.plan)?.name ?? billing.plan;
+    const { monthlyActiveUsers: users, apps } = billing.usage;
+    const userLimit = billing.limits.monthlyActiveUsers;
+    const appLimit = billing.limits.apps;
+    if (userLimit !== null && users >= userLimit) {
+      message = `Your apps have reached the ${userLimit.toLocaleString()} monthly active users in your ${name} plan.`;
+    } else if (userLimit !== null && users >= userLimit * 0.8) {
+      message = `Your apps are using ${users.toLocaleString()} of the ${userLimit.toLocaleString()} monthly active users in your ${name} plan.`;
+    } else if (appLimit !== null && apps >= appLimit) {
+      message = `You are using all ${appLimit} apps in your ${name} plan.`;
+    }
   }
+
+  if (compact) {
+    return (
+      <div className="relative">
+        <button
+          type="button"
+          aria-label={message ? "Open notifications" : "Notifications"}
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="relative rounded-md p-2 text-muted transition hover:bg-subtle hover:text-ink"
+        >
+          <Bell className="size-[18px]" strokeWidth={1.75} />
+          {message && <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-danger" />}
+        </button>
+        {open && (
+          <div className="absolute right-0 top-11 z-30 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-3 shadow-lg">
+            {message ? (
+              <WarnNote>
+                {message}{" "}
+                <Link to="/pricing" className="font-medium underline">
+                  See plans
+                </Link>
+              </WarnNote>
+            ) : (
+              <p className="px-1 py-2 text-sm text-muted">No new notifications.</p>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (!message) return null;
 
   return (

@@ -42,13 +42,15 @@ export function Login() {
             }
           },
         });
-        // Google's button must be between 200 and 400px wide: fill the form up to that.
+        // Keep the dashboard button generic instead of showing Google's personalized
+        // "Continue as ..." state for a recently used account.
         const width = Math.max(200, Math.min(400, Math.floor(slot.clientWidth)));
         google.accounts.id.renderButton(slot, {
           theme: "outline",
           size: "large",
           shape: "pill",
-          text: "continue_with",
+          type: "standard",
+          text: "signin_with",
           width,
         });
         setReady(true);

@@ -2,6 +2,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { Icon } from "../Icon";
 import { Logo } from "../Logo";
 import { ProfileMenu } from "../ProfileMenu";
+import { UsageNotice } from "../UsageNotice";
 import { useCurrentApp } from "./useCurrentApp";
 
 const SECTION_LABELS: Record<string, string> = {
@@ -68,14 +69,7 @@ export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
         >
           Pricing
         </NavLink>
-        <a
-          href="https://docs.google.com/presentation/d/1OkhfNy8Rs-Y4naJq-8VGG4yi9fRtYj5ZdfsaBdqZrJo/present"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hidden rounded-md px-2.5 py-1.5 text-sm font-medium text-muted transition hover:text-ink sm:block"
-        >
-          Slides
-        </a>
+        <UsageNotice compact />
         <a
           href="https://tally.so/r/aOdByE"
           target="_blank"

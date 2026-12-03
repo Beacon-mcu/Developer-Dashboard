@@ -29,6 +29,7 @@ export type PlanInfo = {
   networks: string[];
   removePoweredByBeacon: boolean;
   support: string;
+  trialDays?: number;
   purchasable: { month: boolean; year: boolean };
 };
 
@@ -38,6 +39,7 @@ export type Billing = {
   interval: string | null;
   currentPeriodEnd: number | null;
   cancelAtPeriodEnd: boolean;
+  bachs_subscription_id?: string | null;
   limits: { monthlyActiveUsers: number | null; apps: number | null } | null;
   usage: { apps: number; monthlyActiveUsers: number };
   plans: PlanInfo[];

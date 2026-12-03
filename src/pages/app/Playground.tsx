@@ -55,7 +55,7 @@ export default function Playground() {
         }
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_28rem]">
+      <div className="space-y-6">
         <div className="min-w-0 space-y-6">
           <Connection
             address={address}
@@ -89,9 +89,7 @@ export default function Playground() {
           )}
         </div>
 
-        <div className="xl:sticky xl:top-20 xl:self-start">
-          <EventLog logs={logs} onClear={clearLogs} />
-        </div>
+        <EventLog logs={logs} onClear={clearLogs} />
       </div>
 
       <p className="mt-6 text-sm text-muted">

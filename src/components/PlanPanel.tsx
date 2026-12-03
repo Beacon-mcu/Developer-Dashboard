@@ -30,7 +30,10 @@ function Meter({ label, used, limit }: { label: string; used: number; limit: num
 
 export function PlanPanel({ billing, onChanged }: { billing: Billing; onChanged: () => void }) {
   const plan = billing.plans.find((p) => p.id === billing.plan);
-  const paid = billing.plan !== "free" && ["active", "trialing", "past_due"].includes(billing.status ?? "");
+  const paid =
+    (plan?.price?.monthly ?? 0) > 0 &&
+    Boolean(billing.bachs_subscription_id) &&
+    ["active", "trialing", "past_due"].includes(billing.status ?? "");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState<"cancel" | "portal" | null>(null);
   const [error, setError] = useState<string | null>(null);

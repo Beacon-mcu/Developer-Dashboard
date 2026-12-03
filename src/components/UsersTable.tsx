@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import { api, type AppUser } from "../lib/api";
+import { appUsersCache } from "../lib/cache";
 import { formatDate, shortAddress } from "../lib/format";
 import { Button, Card, ErrorNote, Skeleton } from "./ui";
 
@@ -42,13 +43,16 @@ function MethodIcon({ method }: { method: AppUser["method"] }) {
 // A table on every screen; on a phone it scrolls sideways.
 export function UsersTable({ clientId }: { clientId: string }) {
   const [page, setPage] = useState(0);
-  const [data, setData] = useState<{ total: number; users: AppUser[] } | null>(null);
+  const [data, setData] = useState<{ total: number; users: AppUser[] } | null>(() => appUsersCache.page(clientId, page) ?? null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setData(appUsersCache.page(clientId, page) ?? null);
     api
       .listUsers(clientId, PAGE_SIZE, page * PAGE_SIZE)
       .then((result) => {
+        appUsersCache.setPage(clientId, page, result);
+        appUsersCache.setTotal(clientId, result.total);
         setData(result);
         setError(null);
       })

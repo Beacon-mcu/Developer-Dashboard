@@ -4,18 +4,20 @@ import { Card, CodeBlock, CopyButton, PageHeader, Stat } from "../../components/
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { useApp } from "./AppLayout";
-import { appsCache } from "../../lib/cache";
+import { appUsersCache, appsCache } from "../../lib/cache";
 
 export function Overview() {
   const { app } = useApp();
-  const [users, setUsers] = useState<number | null>(null);
+  const [users, setUsers] = useState<number | null>(() => appUsersCache.total(app.client_id) ?? null);
 
   useEffect(() => {
-    setUsers(null);
     api
       .listUsers(app.client_id, 1, 0)
-      .then((r) => setUsers(r.total))
-      .catch(() => setUsers(null));
+      .then((r) => {
+        appUsersCache.setTotal(app.client_id, r.total);
+        setUsers(r.total);
+      })
+      .catch(() => undefined);
   }, [app.client_id]);
 
   const code = `import { BeaconAuth } from "@beaconmcu/auth";

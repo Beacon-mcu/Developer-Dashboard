@@ -7,9 +7,11 @@ import { Button, ErrorNote, Skeleton, SuccessNote, WarnNote } from "../component
 import { api, type Billing, type PlanInfo } from "../lib/api";
 
 type Interval = "month" | "year";
+const UPGRADES_ENABLED = false;
 
 const TAGLINE: Record<string, string> = {
-  free: "For trying Beacon and launching small apps.",
+  free: "For trying Beacon with one small app.",
+  starter: "For launching small apps.",
   pro: "For apps with a growing audience.",
   scale: "For established products.",
   enterprise: "For large teams with custom needs.",
@@ -99,7 +101,7 @@ export function Pricing() {
         .then((b) => {
           if (cancelled) return;
           setBilling(b);
-          if (justPaid && b.plan === "free" && ++tries < 8) setTimeout(load, 4000);
+          if (justPaid && !["active", "trialing", "past_due"].includes(b.status ?? "") && ++tries < 8) setTimeout(load, 4000);
         })
         .catch(() => undefined); // the page works without it
     void load();
@@ -113,7 +115,7 @@ export function Pricing() {
   const choose = async (plan: PlanInfo) => {
     setError(null);
     if (!email) return navigate("/login", { state: { from: "/pricing" } });
-    if (plan.id === "free") return navigate("/apps");
+    if (!plan.purchasable.month && !plan.purchasable.year) return navigate("/apps");
     setBusyPlan(plan.id);
     try {
       window.location.assign(await api.checkout(plan.id, interval)); // to the payment page
@@ -123,7 +125,7 @@ export function Pricing() {
     }
   };
 
-  const current = billing?.plan ?? (email ? "free" : null);
+  const current = billing && ["active", "trialing", "past_due"].includes(billing.status ?? "") ? billing.plan : null;
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -184,12 +186,13 @@ export function Pricing() {
         {plans?.map((plan) => {
           const featured = plan.id === "pro";
           const isCurrent = current === plan.id;
-          const canBuy = plan.price !== null && plan.price.monthly > 0 && plan.purchasable[interval];
+          const canBuy = UPGRADES_ENABLED && plan.price !== null && plan.price.monthly > 0 && plan.purchasable[interval];
           const comingSoon = !plan.launch || (plan.price !== null && plan.price.monthly > 0 && !plan.purchasable.month && !plan.purchasable.year);
 
           let price = "Custom";
           let per = "";
           let note = " ";
+          const trialDays = plan.trialDays ?? (plan.id === "free" && plan.price?.monthly === 15 ? 7 : undefined);
           if (plan.price) {
             if (interval === "year" && plan.price.yearly > 0) {
               price = money(Math.round((plan.price.yearly / 12) * 100) / 100);
@@ -205,7 +208,8 @@ export function Pricing() {
           let label = "Get started";
           let disabled = false;
           if (isCurrent) (label = "Current plan"), (disabled = true);
-          else if (plan.id === "free") label = email ? "Go to your apps" : "Get started";
+          else if (plan.id !== "free" && !UPGRADES_ENABLED) (label = "Temporarily unavailable"), (disabled = true);
+          else if (!canBuy) label = email ? "Go to your apps" : "Get started";
           else if (comingSoon) (label = "Coming soon"), (disabled = true);
           else if (!canBuy) (label = interval === "year" ? "Monthly only for now" : "Coming soon"), (disabled = true);
           else label = email ? `Upgrade to ${plan.name}` : `Choose ${plan.name}`;
@@ -230,7 +234,9 @@ export function Pricing() {
                 <span className="text-4xl font-semibold tracking-tight text-ink">{price}</span>
                 <span className="text-sm text-muted">{per}</span>
               </p>
-              <p className="mt-1 text-xs text-muted">{note}</p>
+              <p className="mt-1 text-xs text-muted">
+                {trialDays ? `${trialDays}-day free trial · ${note}` : note}
+              </p>
 
               <Button
                 className="mt-6 w-full"

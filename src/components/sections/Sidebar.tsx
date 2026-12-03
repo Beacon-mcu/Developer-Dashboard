@@ -1,17 +1,16 @@
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
+import { useState } from "react";
 import { useAuth } from "../../auth/AuthContext";
 import {
   BookOpen,
+  ChevronDown,
+  ChevronUp,
   FlaskConical,
-  Globe,
-  House,
   LayoutGrid,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  ShieldCheck,
-  UsersRound,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -74,12 +73,8 @@ export function Sidebar({
           <>
             <GroupLabel collapsed={collapsed}>{app ? app.name : "Current app"}</GroupLabel>
             <div className="space-y-0.5">
-              <NavItem to={`/apps/${appSlug}`} end icon={House} label="Overview" collapsed={collapsed} />
               <NavItem to={`/apps/${appSlug}/playground`} icon={FlaskConical} label="Playground" collapsed={collapsed} />
-              <NavItem to={`/apps/${appSlug}/users`} icon={UsersRound} label="Users" collapsed={collapsed} />
-              <NavItem to={`/apps/${appSlug}/authentication`} icon={ShieldCheck} label="Authentication" collapsed={collapsed} />
-              <NavItem to={`/apps/${appSlug}/settings`} icon={Settings} label="Settings" collapsed={collapsed} />
-              <NavItem to={`/apps/${appSlug}/domains`} icon={Globe} label="Domains" collapsed={collapsed} />
+              <AppSettingsMenu appSlug={appSlug} collapsed={collapsed} />
             </div>
           </>
         )}
@@ -90,13 +85,65 @@ export function Sidebar({
 
       {!collapsed && (
         // on a solid chip so it stays readable over the grainy wash behind the sidebar
-        <div className="shrink-0 px-3 py-3">
-          <p className="whitespace-nowrap rounded-lg border border-line bg-surface px-3 py-2 text-xs font-medium text-ink-soft shadow-sm">
+        <div className="min-w-0 shrink-0 px-3 py-3">
+          <p
+            className="block w-full min-w-0 truncate rounded-lg border border-line bg-surface px-2.5 py-2 text-[11px] font-medium text-ink-soft shadow-sm sm:text-xs"
+            title="Powered by Beacon · Built on Stellar"
+          >
             Powered by Beacon · Built on Stellar
           </p>
         </div>
       )}
     </div>
+  );
+}
+
+function AppSettingsMenu({ appSlug, collapsed }: { appSlug: string; collapsed: boolean }) {
+  const [open, setOpen] = useState(true);
+
+  if (collapsed) {
+    return <NavItem to={`/apps/${appSlug}`} icon={Settings} label="App settings" collapsed />;
+  }
+
+  return (
+    <div className="mt-1">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="flex h-9 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink-soft transition hover:bg-surface/60 hover:text-ink"
+      >
+        <Settings className="size-[18px] shrink-0" strokeWidth={1.75} />
+        <span className="flex-1 text-left">App settings</span>
+        {open ? <ChevronUp className="size-3.5" strokeWidth={1.75} /> : <ChevronDown className="size-3.5" strokeWidth={1.75} />}
+      </button>
+
+      {open && (
+        <div className="ml-9 mt-0.5 space-y-0.5 border-l border-line pl-3">
+          <SubNavItem to={`/apps/${appSlug}`} label="Overview" end />
+          <SubNavItem to={`/apps/${appSlug}/users`} label="Users" />
+          <SubNavItem to={`/apps/${appSlug}/authentication`} label="Authentication" />
+          <SubNavItem to={`/apps/${appSlug}/domains`} label="Domains" />
+          <SubNavItem to={`/apps/${appSlug}/settings`} label="Settings" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SubNavItem({ to, label, end = false }: { to: string; label: string; end?: boolean }) {
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) =>
+        `flex h-8 items-center rounded-md px-3 text-[13px] transition ${
+          isActive ? "bg-subtle font-medium text-ink" : "text-ink-soft hover:bg-surface/60 hover:text-ink"
+        }`
+      }
+    >
+      {label}
+    </NavLink>
   );
 }
 

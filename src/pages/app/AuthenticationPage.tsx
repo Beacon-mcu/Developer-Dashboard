@@ -74,8 +74,18 @@ function Row({
         {children}
       </div>
       {open && (
-        <div id={id} className="border-t border-line px-4 py-3 pl-12 text-xs leading-relaxed text-ink-soft">
-          {details}
+        <div id={id} className="relative overflow-hidden border-t border-line px-4 py-3 pl-12 text-xs leading-relaxed text-ink-soft">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-28 opacity-70"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, transparent, rgba(148, 163, 184, 0.04)), repeating-linear-gradient(135deg, transparent 0 8px, rgba(100, 116, 139, 0.14) 8px 9px)",
+              maskImage: "linear-gradient(to right, transparent, black 45%)",
+              WebkitMaskImage: "linear-gradient(to right, transparent, black 45%)",
+            }}
+          />
+          <div className="relative z-10">{details}</div>
         </div>
       )}
     </div>
