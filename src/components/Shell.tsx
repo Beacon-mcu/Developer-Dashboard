@@ -74,12 +74,16 @@ export function Shell() {
         <div className="absolute inset-0 bg-brand opacity-[0.08]" style={grainMask()} />
       </div>
 
-      <div className={`relative transition-[padding] duration-200 lg:py-3 lg:pr-3 ${collapsed ? "lg:pl-16" : "lg:pl-60"}`}>
+      <div
+        className={`relative transition-[padding] duration-200 lg:h-[calc(100dvh-1.5rem)] lg:py-3 lg:pr-3 ${
+          collapsed ? "lg:pl-16" : "lg:pl-60"
+        }`}
+      >
         {/* the content panel */}
-        <div className="min-h-dvh bg-surface lg:min-h-[calc(100dvh-1.5rem)] lg:rounded-2xl lg:border lg:border-line lg:shadow-sm">
+        <div className="min-h-dvh bg-surface lg:h-full lg:min-h-0 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:shadow-sm">
           <Header onOpenDrawer={() => setDrawer(true)} />
 
-          <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <main className="px-4 py-6 sm:px-6 lg:h-[calc(100%-3.5rem)] lg:overflow-y-auto lg:px-8 lg:py-8">
             <div className="mx-auto w-full max-w-[1400px]">
               <Outlet />
             </div>
