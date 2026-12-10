@@ -54,6 +54,7 @@ export function OverviewPage() {
           {[
             { to: "/docs/react", title: "React", body: "Install and add login with full files." },
             { to: "/docs/javascript", title: "JavaScript", body: "The same, with no framework." },
+            { to: "/docs/react-native", title: "React Native", body: "The wallet as a sheet in iOS and Android apps." },
             { to: "/docs/build-with-ai", title: "Build with AI", body: "A prompt your AI assistant can use." },
             { to: "/docs/signing", title: "Signing", body: "Send XLM, sign, call contracts." },
           ].map((card) => (

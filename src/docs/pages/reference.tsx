@@ -26,6 +26,19 @@ export function DomainsPage() {
           10. If users see "This site isn't authorized for this app", the address is missing from the list.
         </P>
       </Section>
+      <Section id="mobile-apps" title="Mobile apps">
+        <Table
+          head={["Platform", "What to add"]}
+          rows={[
+            ["iOS", <>The bundle ID (like <C>com.acme.wallet</C>) and your 10-character Apple team ID.</>],
+            ["Android", <>The package name and the SHA-256 fingerprint of each signing certificate (debug, release, Play signing).</>],
+          ]}
+        />
+        <P>
+          Add them under <strong>Domains &gt; Mobile apps</strong>, up to 10. This links your app to the wallet so passkeys work, and
+          allows mainnet. An app that isn't listed works on testnet only, which is fine for development.
+        </P>
+      </Section>
     </DocPage>
   );
 }

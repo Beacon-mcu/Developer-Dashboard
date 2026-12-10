@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { C, Callout, DocPage, FileCode, Install, P, Section, Tabs } from "../kit";
+import { C, Callout, DocPage, FileCode, Install, P, Section, Table, Tabs } from "../kit";
 
 const VITE_ENV = `VITE_BEACON_CLIENT_ID=bcn_app_xxxxxxxxxxxxxxxxxxxxxxxx`;
 
@@ -214,6 +214,99 @@ export function JavaScriptPage() {
       <Section id="code" title="Code">
         <FileCode name="src/beacon.ts" code={JS_BEACON} note="Creates the one Beacon connection your whole app uses." />
         <FileCode name="src/main.ts" code={JS_MAIN} note="Draws the buttons and shows the address once the user signs in." />
+      </Section>
+
+      <Next />
+    </DocPage>
+  );
+}
+
+const RN_INSTALL = `npx expo install @beaconmcu/auth react-native-webview expo-web-browser expo-linking`;
+
+const RN_ENV = `EXPO_PUBLIC_BEACON_CLIENT_ID=bcn_app_xxxxxxxxxxxxxxxxxxxxxxxx`;
+
+const RN_APP = `import { Button, Text, View } from "react-native";
+import * as Linking from "expo-linking";
+import { BeaconError, BeaconProvider, useBeacon } from "@beaconmcu/auth/react-native";
+
+export default function App() {
+  return (
+    <BeaconProvider
+      clientId={process.env.EXPO_PUBLIC_BEACON_CLIENT_ID!}
+      appId="com.acme.wallet"
+      redirectUrl={Linking.createURL("beacon")}
+      defaultNetwork="testnet"
+    >
+      <Home />
+    </BeaconProvider>
+  );
+}
+
+const quiet = (run: Promise<unknown>) =>
+  run.catch((e) => {
+    if (!(e instanceof BeaconError && e.code === -4)) throw e;
+  });
+
+function Home() {
+  const { address, login, logout, exportWallet } = useBeacon();
+
+  if (!address) return <Button title="Log in" onPress={() => quiet(login())} />;
+
+  return (
+    <View>
+      <Text>{address}</Text>
+      <Button title="Back up key" onPress={() => quiet(exportWallet())} />
+      <Button title="Log out" onPress={logout} />
+    </View>
+  );
+}`;
+
+export function ReactNativePage() {
+  return (
+    <DocPage title="React Native" description="Add Beacon to an iOS or Android app built with React Native or Expo.">
+      <Section id="installation" title="Installation">
+        <FileCode name="terminal" code={RN_INSTALL} />
+        <P>
+          Needs Expo SDK 53 or later (React Native 0.79+). It runs in a development build (<C>npx expo run:ios</C> or{" "}
+          <C>npx expo run:android</C>).
+        </P>
+      </Section>
+
+      <Section id="environment" title="Environment">
+        <Callout>
+          Use the <strong>same Client ID</strong> as your website. People who already have a wallet there get the same wallet in the app.
+        </Callout>
+        <FileCode name=".env" code={RN_ENV} note="Stores your Client ID." />
+      </Section>
+
+      <Section id="code" title="Code">
+        <FileCode
+          name="App.tsx"
+          code={RN_APP}
+          note="BeaconProvider goes at the root of the app. The wallet opens as a sheet over your screens."
+        />
+        <Table
+          head={["Prop", "What it is"]}
+          rows={[
+            [<C key="1">clientId</C>, "Your app's Client ID from the dashboard."],
+            [<C key="2">appId</C>, <>Your iOS bundle ID and Android package name, or <C>{"{ ios, android }"}</C> if they differ.</>],
+            [<C key="3">redirectUrl</C>, "A link back into your app. Google sign-in opens in the phone's browser sheet and this link closes it."],
+            [<C key="4">defaultNetwork</C>, <>"testnet" or "mainnet".</>],
+          ]}
+        />
+        <P>
+          <C>useBeacon()</C> has the same methods as the web SDK: <C>login</C>, <C>logout</C>, <C>exportWallet</C>, <C>sendPayment</C>,{" "}
+          <C>signTransaction</C>, <C>signMessage</C>, <C>signAuthEntry</C> and <C>switchNetwork</C>. <C>address</C> and <C>network</C>{" "}
+          update by themselves.
+        </P>
+      </Section>
+
+      <Section id="go-live" title="Before you launch">
+        <P>
+          Add your app under <strong>Domains &gt; Mobile apps</strong> in the dashboard: the bundle ID with your Apple team ID, and the
+          package name with your signing certificate's SHA-256. Until then the app works on <strong>testnet only</strong>.
+        </P>
+        <P>Browser extension wallets (Freighter and others) are not offered inside apps.</P>
       </Section>
 
       <Next />

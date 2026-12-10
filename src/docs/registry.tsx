@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { BuildWithAiPage, OverviewPage } from "./pages/start";
-import { JavaScriptPage, ReactPage } from "./pages/sdk";
+import { JavaScriptPage, ReactNativePage, ReactPage } from "./pages/sdk";
 import { EmailPage, ExternalWalletsPage, PasskeysPage } from "./pages/signin";
 import { BackupPage, NetworksPage, SigningPage, SilentSigningPage, WalletLibrariesPage } from "./pages/wallets";
 import { DomainsPage, FaqPage, ReferencePage, SecurityPage } from "./pages/reference";
@@ -23,6 +23,7 @@ export const GROUPS: DocGroup[] = [
     pages: [
       { slug: "react", title: "React", element: <ReactPage /> },
       { slug: "javascript", title: "JavaScript", element: <JavaScriptPage /> },
+      { slug: "react-native", title: "React Native", element: <ReactNativePage /> },
     ],
   },
   {

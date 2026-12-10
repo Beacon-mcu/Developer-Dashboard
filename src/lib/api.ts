@@ -2,10 +2,16 @@ const API_URL = import.meta.env.VITE_API_URL;
 
 export type Network = "testnet" | "mainnet";
 
+// A mobile app allowed to open the wallet (React Native). Team ID / certificates link it to Beacon passkeys.
+export type AllowedApp =
+  | { platform: "ios"; id: string; team_id: string }
+  | { platform: "android"; id: string; sha256: string[] };
+
 export type App = {
   client_id: string;
   name: string;
   allowed_origins: string[];
+  allowed_apps?: AllowedApp[]; // missing from servers older than the mobile apps change
   auth_methods: string[];
   network: Network;
   created_at: number;
@@ -120,7 +126,7 @@ export const api = {
 
   updateApp: (
     clientId: string,
-    changes: Partial<Pick<App, "name" | "allowed_origins" | "network" | "auth_methods">>,
+    changes: Partial<Pick<App, "name" | "allowed_origins" | "allowed_apps" | "network" | "auth_methods">>,
   ) =>
     request<{ app: App }>(`/dev/apps/${encodeURIComponent(clientId)}`, { method: "PATCH", body: changes }).then(
       (r) => r.app,
