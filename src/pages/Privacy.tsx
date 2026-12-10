@@ -47,18 +47,26 @@ export function Privacy() {
 
       <Section title="Your wallet key">
         <p>
-          Your wallet's private key is created inside your browser. It is encrypted there before it leaves your device,
-          so what we store is the encrypted copy and your public address. The key is decrypted again in your browser
-          when you sign in. The developer's app never sees it, and we never log it.
+          Your wallet's private key is split into three shares. Any two of them rebuild the key, and one alone reveals
+          nothing. The full key is never stored. The developer's app never sees it, and we never log it.
         </p>
         <p>
-          The encryption lock has two parts. One part is made by Beacon's servers each time you sign in, from a master key
-          held in AWS Key Management Service. For wallets created recently, the other part is a secret that stays in your
-          browser and is never sent to us, so Beacon alone cannot unlock them. Such a wallet opens only in the browser that
-          created it: if you clear that browser's data or use another device, only the secret key you saved with "Back up key"
-          gets you back in. Older wallets are locked by Beacon's servers alone, so for those you rely on us to protect the
-          lock, and anyone who took control of our servers could unlock them. Beacon is early software and has not had an
-          independent security audit. Do not keep more in a wallet than you can afford to lose.
+          If the app is on Beacon's Free or Starter plan, the key is created in your browser and split there. One share stays
+          in your browser. One is stored by us, encrypted with a key held in AWS Key Management Service. The third is locked
+          with your passkey, and we store only that locked copy and your passkey's ID: we cannot open it. The key is only
+          rebuilt in the Beacon wallet window, so Beacon alone cannot rebuild it. On a new device you use your passkey. If you
+          lose every passkey and every browser that had the wallet, only the secret key you saved with "Back up key" gets you
+          back in.
+        </p>
+        <p>
+          If the app is on the Pro or Scale plan, the key is only rebuilt and used inside an AWS Nitro secure enclave, never
+          in your browser or on our ordinary servers. The enclave can use our two shares without your device, which is how
+          you get your wallet back automatically on a new device. For those wallets you rely on us and AWS to protect the
+          enclave.
+        </p>
+        <p>
+          Wallets made before shares are split the next time you sign in, and keep their address. Beacon is early software
+          and has not had an independent security audit. Do not keep more in a wallet than you can afford to lose.
         </p>
       </Section>
 

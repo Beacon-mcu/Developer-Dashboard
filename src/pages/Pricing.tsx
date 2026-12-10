@@ -7,7 +7,11 @@ import { Button, ErrorNote, Skeleton, SuccessNote, WarnNote } from "../component
 import { api, type Billing, type PlanInfo } from "../lib/api";
 
 type Interval = "month" | "year";
-const UPGRADES_ENABLED = false;
+const UPGRADES_ENABLED = true;
+const CONTACT_URL = "mailto:support@beaconmcu.space?subject=Beacon%20Scale%20plan";
+const CONTACT_PLANS = new Set(["scale", "enterprise"]);
+const ENCLAVE_PLANS = new Set(["pro", "scale", "enterprise"]);
+const isContact = (plan: PlanInfo) => plan.price === null || CONTACT_PLANS.has(plan.id);
 
 const TAGLINE: Record<string, string> = {
   free: "For trying Beacon with one small app.",
@@ -43,7 +47,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Do you ever see my users' private keys?",
-    a: "Your app never sees them. A wallet's key is created in the user's browser and stored encrypted, but the lock comes from Beacon's servers at sign-in, so Beacon is not fully non-custodial: someone who took control of our servers could unlock wallets. See Security in the docs.",
+    a: "Your app never sees them. Every key is split into three shares, and no single share reveals it. On Free and Starter the key is only put back together in the user's wallet window, and Beacon cannot rebuild it without the user's browser or passkey. On Pro and Scale it is put back together only inside an AWS Nitro secure enclave, which also makes recovery on a new device automatic. See Security in the docs.",
   },
 ];
 
@@ -55,9 +59,16 @@ function features(plan: PlanInfo): string[] {
   const users = plan.limits.monthlyActiveUsers;
   list.push(users === null ? "Custom volume of active users" : `${users.toLocaleString()} monthly active users`);
   const apps = plan.limits.apps;
-  list.push(apps === null ? "Unlimited apps" : `${apps} apps`);
+  list.push(apps === null ? "Unlimited apps" : `${apps} ${apps === 1 ? "app" : "apps"}`);
   list.push("Testnet and mainnet");
-  if (plan.overage) list.push(`Extra users: ${money(plan.overage.price)} per ${plan.overage.per.toLocaleString()}`);
+  if (ENCLAVE_PLANS.has(plan.id)) {
+    list.push("Wallets signed inside an AWS Nitro secure enclave");
+    list.push("Automatic wallet recovery on any new device");
+  } else {
+    list.push("Wallet key split into 3 shares, rebuilt only in the user's browser");
+    list.push("Passkey recovery on a new device");
+  }
+  if (plan.overage && !isContact(plan)) list.push(`Extra users: ${money(plan.overage.price)} per ${plan.overage.per.toLocaleString()}`);
   if (plan.removePoweredByBeacon) list.push("Remove “Powered by Beacon”");
   list.push(SUPPORT[plan.support] ?? "Support");
   return list;
@@ -186,14 +197,15 @@ export function Pricing() {
         {plans?.map((plan) => {
           const featured = plan.id === "pro";
           const isCurrent = current === plan.id;
-          const canBuy = UPGRADES_ENABLED && plan.price !== null && plan.price.monthly > 0 && plan.purchasable[interval];
+          const contact = isContact(plan);
+          const canBuy = UPGRADES_ENABLED && !contact && plan.price !== null && plan.price.monthly > 0 && plan.purchasable[interval];
           const comingSoon = !plan.launch || (plan.price !== null && plan.price.monthly > 0 && !plan.purchasable.month && !plan.purchasable.year);
 
-          let price = "Custom";
+          let price = "Contact us";
           let per = "";
-          let note = " ";
-          const trialDays = plan.trialDays ?? (plan.id === "free" && plan.price?.monthly === 15 ? 7 : undefined);
-          if (plan.price) {
+          let note = "Pricing to fit your volume";
+          const trialDays = plan.trialDays;
+          if (plan.price && !contact) {
             if (interval === "year" && plan.price.yearly > 0) {
               price = money(Math.round((plan.price.yearly / 12) * 100) / 100);
               per = "/ month";
@@ -208,8 +220,9 @@ export function Pricing() {
           let label = "Get started";
           let disabled = false;
           if (isCurrent) (label = "Current plan"), (disabled = true);
+          else if (contact) label = "Contact us";
           else if (plan.id !== "free" && !UPGRADES_ENABLED) (label = "Temporarily unavailable"), (disabled = true);
-          else if (!canBuy) label = email ? "Go to your apps" : "Get started";
+          else if (plan.price?.monthly === 0) label = email ? "Go to your apps" : "Get started";
           else if (comingSoon) (label = "Coming soon"), (disabled = true);
           else if (!canBuy) (label = interval === "year" ? "Monthly only for now" : "Coming soon"), (disabled = true);
           else label = email ? `Upgrade to ${plan.name}` : `Choose ${plan.name}`;
@@ -242,7 +255,7 @@ export function Pricing() {
                 className="mt-6 w-full"
                 variant={featured && !disabled ? "primary" : "ghost"}
                 disabled={disabled || busyPlan !== null}
-                onClick={() => void choose(plan)}
+                onClick={() => (contact ? window.location.assign(CONTACT_URL) : void choose(plan))}
               >
                 {busyPlan === plan.id ? "Opening checkout…" : label}
               </Button>

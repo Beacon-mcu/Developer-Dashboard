@@ -1,4 +1,4 @@
-import { C, DocPage, Faq, H3, P, Section, Table } from "../kit";
+import { C, Callout, DocPage, Faq, FileCode, H3, P, Section, Table } from "../kit";
 
 export function DomainsPage() {
   return (
@@ -74,7 +74,21 @@ export function ReferencePage() {
             [<C key="2">disconnect</C>, "The user signed out.", "none"],
             [<C key="3">accountChanged</C>, "The address changed, or the user signed out.", <><C>string</C> or <C>null</C></>],
             [<C key="4">networkChanged</C>, "The active network changed.", <C key="b">"testnet" | "mainnet"</C>],
+            [<C key="5">error</C>, "Something failed in the wallet or the SDK, including errors the wallet recovered from on its own. The user cancelling is not included.", <C key="c">{"{ from, source, message, code?, method?, time }"}</C>],
           ]}
+        />
+        <H3>Error logs</H3>
+        <P>
+          The wallet does not show technical errors to your users. Send them to your own logs or error tracker instead. Needs{" "}
+          <C>@beaconmcu/auth</C> 0.1.17 or newer.
+        </P>
+        <FileCode
+          name="errors.ts"
+          code={`beacon.on("error", (error) => {
+  // from: "wallet" or "sdk"   source: "login", "email", "session", "request", ...
+  console.warn("[beacon]", error.from, error.source, error.code ?? "", error.message);
+  // or: Sentry.captureMessage(\`Beacon \${error.source}: \${error.message}\`, { extra: error });
+});`}
         />
       </Section>
 
@@ -107,28 +121,53 @@ export function SecurityPage() {
       <Section id="keys" title="Keys">
         <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-soft">
           <li>
-            <strong>The private key never leaves the wallet window.</strong> It is created, unlocked and used only on the wallet's own
-            domain. The Beacon package contains no keys.
+            <strong>Your app never sees the private key.</strong> The Beacon package contains no keys, and the wallet runs on its own
+            domain.
           </li>
           <li>
             <strong>One wallet per person per app.</strong> An app can only reach the wallet made for it, never one from another app.
           </li>
           <li>
-            <strong>The server stores an encrypted copy of the key.</strong> The unlocked key lives in the wallet window's memory only.
+            <strong>Every key is split into three shares (Shamir 2-of-3).</strong> A device share, a server share and a recovery
+            share. Any two rebuild the key; one share alone reveals nothing about it. The full key is never stored anywhere.
           </li>
           <li>
-            <strong>New wallets have a two-part lock.</strong> One part comes from Beacon's backend (a master key held in AWS Key
-            Management Service). The other is a secret that stays in the user's browser and is never sent to Beacon, so the backend
-            alone cannot unlock the wallet. The wallet then opens only in the browser that created it. If the user clears that
-            browser's data or switches device, only the secret key saved with <C>exportWallet()</C> gets them back in, so
-            tell your users to use your Back up key button.
-          </li>
-          <li>
-            <strong>Older wallets are still custodial.</strong> Wallets made before the two-part lock are locked by Beacon's backend
-            alone, so someone who took control of it could unlock them. Beacon has not had an independent security audit. Do not
-            describe Beacon wallets as non-custodial to your own users.
+            <strong>Older wallets move to shares automatically.</strong> A wallet made before shares is split the next time its user
+            signs in. The address does not change.
           </li>
         </ul>
+        <Table
+          head={["", "Free and Starter", "Pro and Scale"]}
+          rows={[
+            ["Where the key is rebuilt", "In the wallet window, in memory, for the session", "Only inside an AWS Nitro Enclave. Never in the browser or on Beacon's servers"],
+            ["Device share", "In the user's browser, locked with a key the browser cannot export", "In the user's browser, sent to the enclave only to sign"],
+            ["Server share", "Encrypted with AWS KMS", "Encrypted with a KMS key that only the enclave can use"],
+            ["Recovery share", "Locked with the user's passkey. Beacon cannot open it", "Held for the enclave, encrypted with KMS"],
+            ["Who can rebuild the key", "Only the user: their browser or their passkey is always needed", "The user, or Beacon's enclave (this is what makes recovery automatic)"],
+          ]}
+        />
+        <Callout>
+          Beacon has not had an independent security audit yet. On Pro and Scale, Beacon's enclave can sign without the user's
+          device, so do not describe those wallets as non-custodial to your users.
+        </Callout>
+      </Section>
+
+      <Section id="recovery" title="New device and recovery">
+        <Table
+          head={["", "Free and Starter", "Pro and Scale"]}
+          rows={[
+            ["First sign-in", "The wallet is created, then the user adds a passkey to protect it. This step is required.", "Nothing extra to do."],
+            ["Same browser again", "No prompt.", "No prompt."],
+            ["New browser or device", "The user taps their passkey. Their wallet opens with the same address.", "Automatic. The user just signs in."],
+            ["Wallets in other apps", "The same passkey protects them: one tap, no new passkey.", "Automatic."],
+            ["Lost every passkey and browser", "The wallet cannot be recovered, unless the user backed up their key.", "Automatic. The user just signs in."],
+          ]}
+        />
+        <P>
+          The passkey must support the PRF extension: iCloud Keychain, Google Password Manager and most passkey managers in an
+          up-to-date browser do. If an app moves from Starter to Pro, each wallet moves into the enclave at its user's next sign-in,
+          at the same address. Moving back down leaves wallets in the enclave.
+        </P>
       </Section>
 
       <Section id="sites" title="Sites and sessions">
@@ -151,7 +190,10 @@ export function SecurityPage() {
 
       <Section id="more" title="Good to know">
         <H3>Backing up</H3>
-        <P>Show a "Back up key" button. A key shown inside the Beacon window is never sent to your app.</P>
+        <P>
+          On Free and Starter, show a "Back up key" button. A key shown inside the Beacon window is never sent to your app. Pro and
+          Scale keys stay in the enclave and cannot be shown.
+        </P>
       </Section>
     </DocPage>
   );

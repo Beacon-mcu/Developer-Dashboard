@@ -145,7 +145,11 @@ export function BackupPage() {
             [<C key="c">-6</C>, "An external wallet. It keeps its own key, so hide the button for those users."],
           ]}
         />
-        <Callout>Always give signed-in users a way to back up their key. A lost passkey or account means a lost wallet.</Callout>
+        <Callout>
+          On Free and Starter, give signed-in users a way to back up their key: if they lose every passkey and every browser that had
+          the wallet, the backup is the only way back. Pro and Scale keys never leave the secure enclave, so they cannot be exported,
+          and recovery is automatic.
+        </Callout>
       </Section>
     </DocPage>
   );

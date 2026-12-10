@@ -92,7 +92,7 @@ export default function Playground() {
         <EventLog logs={logs} onClear={clearLogs} />
       </div>
 
-      <p className="mt-6 text-sm text-muted">
+      <p className="mt-10 text-sm text-muted">
         Signing in here is a real login: you become one of this app's users (you'll see yourself under Users).
         {app.network === "mainnet" ? " This app's default network is Mainnet, which uses real XLM." : ""}
       </p>

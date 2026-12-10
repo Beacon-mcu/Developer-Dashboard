@@ -60,6 +60,9 @@ export function usePlayground(clientId: string, defaultNetwork: NetworkId, silen
         setNetwork(next);
         log("event", `networkChanged → ${next}`);
       }),
+      // Typed by hand until the dashboard uses @beaconmcu/auth 0.1.17; older versions never fire it.
+      (instance as unknown as { on(event: "error", cb: (e: { from: string; source: string; message: string; code?: number }) => void): () => void })
+        .on("error", (e) => log("error", `${e.from} error (${e.source})${e.code !== undefined ? ` [${e.code}]` : ""}: ${e.message}`)),
     ];
 
     return () => {

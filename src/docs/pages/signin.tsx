@@ -148,7 +148,8 @@ export function PasskeysPage() {
             ["Wallet", "A normal Stellar wallet (G… address). Every feature works."],
             ["Users", "They appear in your Users list and monthly active users. They have no email."],
             ["Separate from Google", "A passkey and a Google account give different wallets."],
-            ["Keeping it safe", "The passkey lives on the user's device or in their password manager. Losing every copy loses the wallet. Tell users to back up their key."],
+            ["Keeping it safe", "The passkey lives on the user's device or in their password manager, and it is the only way to sign in to this account. Losing every copy loses the wallet. On Free and Starter, tell users to back up their key."],
+            ["Not the same as wallet recovery", "On Free and Starter, every user also protects their wallet with a passkey after it is created, whatever way they sign in. See Security."],
           ]}
         />
       </Section>

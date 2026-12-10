@@ -43,8 +43,9 @@ export function OverviewPage() {
           ]}
         />
         <P>
-          Every person gets their own wallet in each app, with its own address. The private key is created and used only inside the
-          wallet window, so your app never sees it.
+          Every person gets their own wallet in each app, with its own address. The key is split into three shares and is only put
+          back together inside the Beacon wallet (Free, Starter) or a secure enclave (Pro, Scale), so your app never sees it.{" "}
+          <Link to="/docs/security" className="font-medium text-brand-text hover:underline">How keys are kept safe</Link>.
         </P>
       </Section>
 
