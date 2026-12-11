@@ -101,12 +101,12 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
 }
 
 export const api = {
-  googleClientId: () => request<{ googleClientId: string }>("/auth/config").then((c) => c.googleClientId),
+  signInConfig: () => request<{ googleClientId: string; turnstileSiteKey?: string | null }>("/auth/config"),
 
-  login: (idToken: string) =>
+  login: (idToken: string, turnstileToken?: string) =>
     request<{ session: string; developerId: string; email: string }>("/dev/login", {
       method: "POST",
-      body: { idToken },
+      body: { idToken, turnstileToken },
     }),
 
   plans: () => request<{ plans: PlanInfo[] }>("/pricing").then((r) => r.plans),

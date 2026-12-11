@@ -29,7 +29,7 @@ function writeSaved(value: Saved | null) {
 
 type AuthValue = {
   email: string | null;
-  signIn: (googleIdToken: string) => Promise<void>;
+  signIn: (googleIdToken: string, turnstileToken?: string) => Promise<void>;
   signOut: () => void;
 };
 
@@ -50,8 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSaved(null);
   }, []);
 
-  const signIn = useCallback(async (googleIdToken: string) => {
-    const { session, email } = await api.login(googleIdToken);
+  const signIn = useCallback(async (googleIdToken: string, turnstileToken?: string) => {
+    const { session, email } = await api.login(googleIdToken, turnstileToken);
     setToken(session);
     const next = { session, email };
     writeSaved(next);

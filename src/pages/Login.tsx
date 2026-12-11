@@ -6,6 +6,7 @@ import { ErrorNote, Skeleton } from "../components/ui";
 import { api } from "../lib/api";
 import { grainMask } from "../lib/grain";
 import { loadGoogleScript } from "../lib/google";
+import { loadTurnstileScript, TURNSTILE_ACTION } from "../lib/turnstile";
 
 // Sign in: a rounded gradient card on the left (logo on top, tagline at the bottom) and the sign-in form centred
 // on the right. On a phone only the form shows.
@@ -14,31 +15,63 @@ export function Login() {
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from ?? "/apps";
   const slotRef = useRef<HTMLDivElement>(null);
+  const checkRef = useRef<HTMLDivElement>(null);
+  const human = useRef<{ widget: string | null; token: string | null }>({ widget: null, token: null });
   const [ready, setReady] = useState(false);
+  const [needCheck, setNeedCheck] = useState(false); // the backend asks for a CAPTCHA
+  const [checked, setChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    const resetCheck = () => {
+      human.current.token = null;
+      setChecked(false);
+      if (human.current.widget) window.turnstile?.reset(human.current.widget); // a token works only once
+    };
 
-    // Beacon's Google client ID comes from the backend, so it lives in one place.
-    Promise.all([api.googleClientId(), loadGoogleScript()])
-      .then(([clientId]) => {
+    // Beacon's Google client ID and CAPTCHA site key come from the backend, so they live in one place.
+    Promise.all([api.signInConfig(), loadGoogleScript()])
+      .then(async ([{ googleClientId, turnstileSiteKey }]) => {
+        if (turnstileSiteKey) await loadTurnstileScript();
         const google = window.google;
         const slot = slotRef.current;
         if (cancelled || !google || !slot) return;
 
+        if (turnstileSiteKey && window.turnstile && checkRef.current && !human.current.widget) {
+          setNeedCheck(true);
+          human.current.widget = window.turnstile.render(checkRef.current, {
+            sitekey: turnstileSiteKey,
+            action: TURNSTILE_ACTION,
+            theme: "auto",
+            size: "flexible",
+            callback: (token) => {
+              human.current.token = token;
+              setChecked(true);
+              setError(null);
+            },
+            "expired-callback": resetCheck,
+            "error-callback": () => setError("The human check could not run. Check your connection, or turn off blockers for this page."),
+          });
+        }
+
         google.accounts.id.initialize({
-          client_id: clientId,
+          client_id: googleClientId,
           callback: async ({ credential }) => {
+            if (turnstileSiteKey && !human.current.token) {
+              setError("Complete the human check first.");
+              return;
+            }
             setError(null);
             setBusy(true);
             try {
-              await signIn(credential);
+              await signIn(credential, human.current.token ?? undefined);
               navigate(from, { replace: true });
             } catch (e) {
               setError(e instanceof Error ? e.message : "Sign-in failed. Please try again.");
               setBusy(false);
+              resetCheck();
             }
           },
         });
@@ -59,6 +92,8 @@ export function Login() {
 
     return () => {
       cancelled = true;
+      if (human.current.widget) window.turnstile?.remove(human.current.widget);
+      human.current = { widget: null, token: null };
     };
   }, [from, navigate, signIn]);
 
@@ -102,15 +137,19 @@ export function Login() {
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Sign in</h1>
           <p className="mt-2 text-sm text-muted">Create apps, get your Client ID and start building.</p>
 
-          <div className="mt-8 min-h-[44px]">
-            {busy ? (
-              <p className="py-3 text-sm text-muted">Signing you in…</p>
-            ) : (
-              <>
-                {!ready && !error && <Skeleton className="h-11 w-full rounded-full" />}
-                <div ref={slotRef} className="flex w-full justify-center" />
-              </>
-            )}
+          {/* the human check (Cloudflare Turnstile), only when the backend asks for it */}
+          <div ref={checkRef} className={needCheck && !busy ? "mt-8" : "hidden"} />
+
+          <div className={`${needCheck ? "mt-4" : "mt-8"} min-h-[44px]`}>
+            {busy && <p className="py-3 text-sm text-muted">Signing you in…</p>}
+            {!busy && !ready && !error && <Skeleton className="h-11 w-full rounded-full" />}
+            {/* stays mounted, so the Google button is still there after a failed attempt */}
+            <div
+              ref={slotRef}
+              aria-disabled={needCheck && !checked}
+              className={`flex w-full justify-center transition ${busy ? "hidden" : ""} ${needCheck && !checked ? "pointer-events-none opacity-40" : ""}`}
+            />
+            {needCheck && !checked && !busy && <p className="mt-2 text-xs text-muted">Complete the check above to sign in.</p>}
           </div>
 
           {error && (
