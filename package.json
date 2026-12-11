@@ -11,7 +11,7 @@
     "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "@beaconmcu/auth": "^0.2.5",
+    "@beaconmcu/auth": "^0.2.6",
     "@stellar/stellar-base": "^15.0.0",
     "@stellar/stellar-sdk": "^17.5.0",
     "buffer": "^6.0.3",
