@@ -147,8 +147,8 @@ export function BackupPage() {
         />
         <Callout>
           On Free and Starter, give signed-in users a way to back up their key: if they lose every passkey and every browser that had
-          the wallet, the backup is the only way back. Pro and Scale keys never leave the secure enclave, so they cannot be exported,
-          and recovery is automatic.
+          the wallet, the backup is the only way back. On Pro and Scale recovery is automatic, and users can still back up their key:
+          after they confirm it is them, the wallet window rebuilds the key from two shares, shows it once and wipes it.
         </Callout>
       </Section>
     </DocPage>

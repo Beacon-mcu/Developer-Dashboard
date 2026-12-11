@@ -303,8 +303,9 @@ export function ReactNativePage() {
 
       <Section id="go-live" title="Before you launch">
         <P>
-          Add your app under <strong>Domains &gt; Mobile apps</strong> in the dashboard: the bundle ID with your Apple team ID, and the
-          package name with your signing certificate's SHA-256. Until then the app works on <strong>testnet only</strong>.
+          Add your app under <strong>Domains &gt; Mobile</strong> in the dashboard: the bundle ID with your Apple team ID, the
+          package name with your signing certificate's SHA-256, and your app's URL scheme (the <C>scheme</C> in app.json). Until then
+          the app works on <strong>testnet only</strong>, and Google and passkey sign-in only return to Expo Go (<C>exp://</C>).
         </P>
         <P>Browser extension wallets (Freighter and others) are not offered inside apps.</P>
       </Section>

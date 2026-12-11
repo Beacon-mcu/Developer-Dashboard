@@ -12,6 +12,7 @@ export type App = {
   name: string;
   allowed_origins: string[];
   allowed_apps?: AllowedApp[]; // missing from servers older than the mobile apps change
+  allowed_schemes?: string[]; // missing from servers older than the URL schemes change
   auth_methods: string[];
   network: Network;
   created_at: number;
@@ -126,7 +127,7 @@ export const api = {
 
   updateApp: (
     clientId: string,
-    changes: Partial<Pick<App, "name" | "allowed_origins" | "allowed_apps" | "network" | "auth_methods">>,
+    changes: Partial<Pick<App, "name" | "allowed_origins" | "allowed_apps" | "allowed_schemes" | "network" | "auth_methods">>,
   ) =>
     request<{ app: App }>(`/dev/apps/${encodeURIComponent(clientId)}`, { method: "PATCH", body: changes }).then(
       (r) => r.app,

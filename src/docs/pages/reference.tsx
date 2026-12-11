@@ -32,11 +32,13 @@ export function DomainsPage() {
           rows={[
             ["iOS", <>The bundle ID (like <C>com.acme.wallet</C>) and your 10-character Apple team ID.</>],
             ["Android", <>The package name and the SHA-256 fingerprint of each signing certificate (debug, release, Play signing).</>],
+            ["URL scheme", <>The <C>scheme</C> from your app.json, like <C>myapp</C>, so Google and passkey sign-in return to your app.</>],
           ]}
         />
         <P>
-          Add them under <strong>Domains &gt; Mobile apps</strong>, up to 10. This links your app to the wallet so passkeys work, and
-          allows mainnet. An app that isn't listed works on testnet only, which is fine for development.
+          Add them under <strong>Domains &gt; Mobile</strong>, up to 10 of each. This links your app to the wallet so passkeys work, and
+          allows mainnet. An app that isn't listed works on testnet only, which is fine for development. Expo Go (<C>exp://</C>) can
+          always sign in for testing; any other scheme, including your development build's, must be listed.
         </P>
       </Section>
     </DocPage>
@@ -152,7 +154,7 @@ export function SecurityPage() {
         <Table
           head={["", "Free and Starter", "Pro and Scale"]}
           rows={[
-            ["Where the key is rebuilt", "In the wallet window, in memory, for the session", "Only inside an AWS Nitro Enclave. Never in the browser or on Beacon's servers"],
+            ["Where the key is rebuilt", "In the wallet window, in memory, for the session", "Inside an AWS Nitro Enclave to sign. In the wallet window only when the user backs up their key. Never on Beacon's servers"],
             ["Device share", "In the user's browser, locked with a key the browser cannot export", "In the user's browser, sent to the enclave only to sign"],
             ["Server share", "Encrypted with AWS KMS", "Encrypted with a KMS key that only the enclave can use"],
             ["Recovery share", "Locked with the user's passkey. Beacon cannot open it", "Held for the enclave, encrypted with KMS"],
