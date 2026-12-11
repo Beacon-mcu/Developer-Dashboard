@@ -11,12 +11,12 @@ export const beacon = new BeaconAuth({
 });`;
 
 const VITE_HOOK = `import { useEffect, useState } from "react";
-import { BeaconError } from "@beaconmcu/auth";
+import { BeaconError, ErrorCode } from "@beaconmcu/auth";
 import { beacon } from "../lib/beacon";
 
 const quiet = (run: Promise<unknown>) =>
   run.catch((e) => {
-    if (!(e instanceof BeaconError && e.code === -4)) throw e;
+    if (!(e instanceof BeaconError && e.code === ErrorCode.USER_REJECTED)) throw e;
   });
 
 export function useBeacon() {
@@ -227,7 +227,7 @@ const RN_ENV = `EXPO_PUBLIC_BEACON_CLIENT_ID=bcn_app_xxxxxxxxxxxxxxxxxxxxxxxx`;
 
 const RN_APP = `import { Button, Text, View } from "react-native";
 import * as Linking from "expo-linking";
-import { BeaconError, BeaconProvider, useBeacon } from "@beaconmcu/auth/react-native";
+import { BeaconError, BeaconProvider, ErrorCode, useBeacon } from "@beaconmcu/auth/react-native";
 
 export default function App() {
   return (
@@ -244,7 +244,7 @@ export default function App() {
 
 const quiet = (run: Promise<unknown>) =>
   run.catch((e) => {
-    if (!(e instanceof BeaconError && e.code === -4)) throw e;
+    if (!(e instanceof BeaconError && e.code === ErrorCode.USER_REJECTED)) throw e;
   });
 
 function Home() {

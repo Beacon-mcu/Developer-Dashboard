@@ -109,20 +109,33 @@ export function ReferencePage() {
 
       <Section id="errors" title="Errors">
         <P>
-          Errors are <C>BeaconError</C> objects with a numeric <C>code</C>, following the Stellar wallet standard.
+          Errors are <C>BeaconError</C> objects with a numeric <C>code</C>, following the Stellar wallet standard. Compare it with{" "}
+          <C>ErrorCode</C> (<C>@beaconmcu/auth</C> 0.2.6 or newer) instead of writing the numbers yourself.
         </P>
+        <FileCode
+          name="example.ts"
+          code={`import { BeaconError, ErrorCode } from "@beaconmcu/auth"; // React Native: "@beaconmcu/auth/react-native"
+
+try {
+  await beacon.exportWallet();
+} catch (e) {
+  if (e instanceof BeaconError && e.code === ErrorCode.USER_REJECTED) return; // the user closed it
+  if (e instanceof BeaconError && e.code === ErrorCode.UNSUPPORTED) return; // an external wallet
+  throw e;
+}`}
+        />
         <Table
-          head={["Code", "Meaning"]}
+          head={["ErrorCode", "Code", "Meaning"]}
           rows={[
-            [<C key="1">-1</C>, "Internal wallet error."],
-            [<C key="2">-2</C>, "An outside service (the network) failed."],
-            [<C key="3">-3</C>, "Invalid request: bad parameters, malformed transaction, or wrong network."],
-            [<C key="4">-4</C>, "The user rejected the request. Do not retry automatically."],
-            [<C key="5">-5</C>, "Not connected. Call login() first."],
-            [<C key="6">-6</C>, "Not supported, for example a network you did not list."],
-            [<C key="7">-7</C>, "Another request is already waiting for the user."],
-            [<C key="8">-8</C>, "A payment was sent but the result is not known. Look up error.hash before sending it again."],
-            [<C key="9">-9</C>, "The wallet did not answer in time. The request was cancelled."],
+            [<C key="1">INTERNAL</C>, "-1", "Internal wallet error."],
+            [<C key="2">EXTERNAL</C>, "-2", "An outside service (the network) failed."],
+            [<C key="3">INVALID_REQUEST</C>, "-3", "Invalid request: bad parameters, malformed transaction, or wrong network."],
+            [<C key="4">USER_REJECTED</C>, "-4", "The user rejected the request. Do not retry automatically."],
+            [<C key="5">NOT_CONNECTED</C>, "-5", "Not connected. Call login() first."],
+            [<C key="6">UNSUPPORTED</C>, "-6", "Not possible here, for example a network you did not list, or backing up an external wallet."],
+            [<C key="7">BUSY</C>, "-7", "Another request is already waiting for the user."],
+            [<C key="8">UNKNOWN_OUTCOME</C>, "-8", "A payment was sent but the result is not known. Look up error.hash before sending it again."],
+            [<C key="9">TIMEOUT</C>, "-9", "The wallet did not answer in time. The request was cancelled."],
           ]}
         />
       </Section>

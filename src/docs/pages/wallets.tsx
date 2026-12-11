@@ -131,8 +131,8 @@ export function BackupPage() {
       <Section id="usage" title="Usage">
         <FileCode name="example.tsx" code={`<button onClick={() => beacon.exportWallet()}>Back up key</button>`} />
         <P>
-          The key appears only inside the Beacon window, after the user confirms it is them: Google or passkey sign-in again, or a
-          code sent to their email. Your app never receives it. Needs <C>@beaconmcu/auth</C> 0.1.13 or newer.
+          The key appears only inside the Beacon window: a warning screen first, then the key once the user taps Show my key. The
+          screen closes itself after 60 seconds. Your app never receives it. Needs <C>@beaconmcu/auth</C> 0.1.13 or newer.
         </P>
       </Section>
 
@@ -148,7 +148,7 @@ export function BackupPage() {
         <Callout>
           On Free and Starter, give signed-in users a way to back up their key: if they lose every passkey and every browser that had
           the wallet, the backup is the only way back. On Pro and Scale recovery is automatic, and users can still back up their key:
-          after they confirm it is them, the wallet window rebuilds the key from two shares, shows it once and wipes it.
+          the wallet window rebuilds the key from two shares, shows it once and wipes it.
         </Callout>
       </Section>
     </DocPage>

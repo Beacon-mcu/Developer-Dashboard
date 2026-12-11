@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { C, DocPage, FileCode, P, Section, Table } from "../kit";
 
 const WALLETS_APP = `import { useState } from "react";
-import { BeaconError } from "@beaconmcu/auth";
+import { BeaconError, ErrorCode } from "@beaconmcu/auth";
 import { beacon } from "./lib/beacon";
 import { useBeacon } from "./hooks/useBeacon";
 
@@ -17,7 +17,7 @@ export default function App() {
       setResult(JSON.stringify(await action()));
     } catch (e) {
       if (!(e instanceof BeaconError)) throw e;
-      if (e.code === -4 || e.code === -7) return;
+      if (e.code === ErrorCode.USER_REJECTED || e.code === ErrorCode.BUSY) return;
       setResult(e.message);
     }
   }

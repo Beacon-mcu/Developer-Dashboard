@@ -41,12 +41,12 @@ Methods (async unless marked sync):
 - signTransaction(xdr, { networkPassphrase?, address? }): Promise<{ signedTxXdr, signerAddress }>   Signs a transaction I built with @stellar/stellar-sdk. I submit it myself (for example with Horizon).
 - Smart contract calls: build, simulate (prepareTransaction) and send the call with @stellar/stellar-sdk using new rpc.Server(import.meta.env.VITE_SOROBAN_RPC_URL), and use beacon.signTransaction(prepared.toXDR()) to sign. The developer puts the RPC address in .env (testnet has a free public one, https://soroban-testnet.stellar.org; Stellar runs no mainnet RPC: on mainnet they use a provider's address, for example https://mainnet.sorobanrpc.com for light use). Beacon only signs, it does not need the RPC address.
 - signAuthEntry(preimageBase64): Promise<{ signedAuthEntry, signerAddress }>   Soroban authorization entries.
-- exportWallet(): Promise<{ revealed: true }>   Shows the user their secret key inside the Beacon window after they sign in again, so they can back it up. The app never receives the key. Rejects with -4 if the user closes it, -6 for external wallets. Needs 0.1.13 or newer.
+- exportWallet(): Promise<{ revealed: true }>   Shows the user their secret key inside the Beacon window, after a warning screen, so they can back it up. The app never receives the key. Rejects with -4 if the user closes it, -6 for external wallets. Needs 0.1.13 or newer.
 - getWalletInterface(): the standard Stellar wallet shape (SEP-43) for libraries such as Stellar Wallets Kit.
 - on(event, callback): returns a function that unsubscribes. Events: "connect" ({ address, network }), "disconnect", "accountChanged" (address | null), "networkChanged" ("testnet" | "mainnet").
 - destroy()
 
-Errors are BeaconError objects with a numeric code: -1 internal, -2 network/service problem, -3 invalid request, -4 user rejected (do not retry, and do not show it as a red error), -5 not connected, -6 not supported, -7 another request is already waiting for the user.
+Errors are BeaconError objects with a numeric code. Compare it with the exported ErrorCode, never with numbers or my own constants: import { BeaconError, ErrorCode } from "@beaconmcu/auth" (React Native: "@beaconmcu/auth/react-native"; needs 0.2.6 or newer). ErrorCode.INTERNAL (-1), EXTERNAL (-2, network/service problem), INVALID_REQUEST (-3), USER_REJECTED (-4: do not retry, and do not show it as a red error), NOT_CONNECTED (-5), UNSUPPORTED (-6), BUSY (-7: another request is already waiting for the user), UNKNOWN_OUTCOME (-8: a payment may have gone through, look up error.hash, do not send it again), TIMEOUT (-9).
 
 ## External wallets (optional)
 If External wallets is switched on for the app (dashboard > the app > Authentication), login() shows Google and a list of Stellar wallets (Freighter/Varial, xBull, LOBSTR, Hana, Albedo, Rabet) in one window. The code does not change. Requires @beaconmcu/auth 0.1.12 or newer.
@@ -69,12 +69,12 @@ If Passkeys is switched on for the app (dashboard > the app > Authentication), l
 3. A Stellar account only exists after it receives at least 1 XLM, so a brand-new wallet is "not activated" until funded. On testnet, fund it with Friendbot: await fetch(\`\${beacon.getNetwork().friendbotUrl}?addr=\${address}\`). On mainnet the user must receive at least 1 XLM first.
 4. An account must keep a 1 XLM reserve, so it cannot send its whole balance. Sending to an account that does not exist yet creates it and needs at least 1 XLM.
 5. Read balances from Horizon yourself: GET {horizonUrl}/accounts/{address}. The XLM balance is the entry in balances[] where asset_type === "native". A 404 means the account is not activated yet.
-6. Use the network that login() returns (or call getNetwork() after login()). Before login it can only report the default, not the network the wallet is on. Never pass a networkPassphrase for a different network: the SDK refuses it (code -3). Needs 0.1.15 or newer.
-7. Show clear loading, success and error states. When error.code === -4 the user simply declined: show a neutral message.
+6. Use the network that login() returns (or call getNetwork() after login()). Before login it can only report the default, not the network the wallet is on. Never pass a networkPassphrase for a different network: the SDK refuses it (ErrorCode.INVALID_REQUEST). Needs 0.1.15 or newer.
+7. Show clear loading, success and error states. When error.code === ErrorCode.USER_REJECTED the user simply declined: show a neutral message.
 8. Domains: http://localhost (any port) works automatically while developing, on testnet only (to use mainnet from localhost, list that exact address under Domains). Before launch, add the live site's address (like https://myapp.com, no path) under Domains in the Beacon dashboard. Otherwise users see "This site isn't authorized for this app".
 9. Mainnet is real money. Keep the default network on testnet while building, and label mainnet clearly in the UI.
 10. Amounts are always strings, and XLM has at most 7 decimal places.
-11. Always add a "Back up key" button for signed-in users that calls beacon.exportWallet(). It shows the user their secret key inside the Beacon window; the app never receives it. It does not work for external wallets (rejects with -6), so hide the button for those users or handle that error.
+11. Always add a "Back up key" button for signed-in users that calls beacon.exportWallet(). It shows the user their secret key inside the Beacon window; the app never receives it. It does not work for external wallets (rejects with ErrorCode.UNSUPPORTED), so hide the button for those users or handle that error.
 
 ## What to deliver
 - Complete, working code for every file (not snippets). Use React with TypeScript (Vite) unless my description says otherwise.
