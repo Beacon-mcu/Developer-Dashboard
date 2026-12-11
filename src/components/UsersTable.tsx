@@ -1,5 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
+import type { NetworkId } from "@beaconmcu/auth";
 import { Icon } from "./Icon";
+import { UserActivity } from "./UserActivity";
 import { api, type AppUser } from "../lib/api";
 import { appUsersCache } from "../lib/cache";
 import { formatDate, shortAddress } from "../lib/format";
@@ -41,8 +43,9 @@ function MethodIcon({ method }: { method: AppUser["method"] }) {
 
 // The people who have signed in to this app: how many, and who.
 // A table on every screen; on a phone it scrolls sideways.
-export function UsersTable({ clientId }: { clientId: string }) {
+export function UsersTable({ clientId, network }: { clientId: string; network: NetworkId }) {
   const [page, setPage] = useState(0);
+  const [open, setOpen] = useState<string | null>(null); // the address whose transactions are showing
   const [data, setData] = useState<{ total: number; users: AppUser[] } | null>(() => appUsersCache.page(clientId, page) ?? null);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,31 +87,53 @@ export function UsersTable({ clientId }: { clientId: string }) {
         <>
           {/* a table on every screen size; on a phone it scrolls sideways inside its box */}
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <table className="w-full min-w-[38rem] text-left text-sm">
+            <table className="w-full min-w-[44rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
                   <th className="whitespace-nowrap py-2 pr-4 font-medium">Wallet</th>
                   <th className="whitespace-nowrap py-2 pr-4 font-medium">Email</th>
                   <th className="whitespace-nowrap py-2 pr-4 font-medium">Sign-in</th>
                   <th className="whitespace-nowrap py-2 pr-4 font-medium">First seen</th>
-                  <th className="whitespace-nowrap py-2 font-medium">Last seen</th>
+                  <th className="whitespace-nowrap py-2 pr-4 font-medium">Last seen</th>
+                  <th className="py-2 font-medium">
+                    <span className="sr-only">Transactions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {data.users.map((user) => (
-                  <tr key={user.address} className="border-b border-line">
-                    <td className="whitespace-nowrap py-2.5 pr-4 font-mono text-xs" title={user.address}>
-                      {shortAddress(user.address)}
-                    </td>
-                    <td className="max-w-[16rem] truncate py-2.5 pr-4" title={user.email ?? undefined}>
-                      {user.email || "Passkey user"}
-                    </td>
-                    <td className="whitespace-nowrap py-2.5 pr-4">
-                      <MethodIcon method={user.method} />
-                    </td>
-                    <td className="whitespace-nowrap py-2.5 pr-4 text-muted">{formatDate(user.first_seen)}</td>
-                    <td className="whitespace-nowrap py-2.5 text-muted">{formatDate(user.last_seen)}</td>
-                  </tr>
+                  <Fragment key={user.address}>
+                    <tr className="border-b border-line">
+                      <td className="whitespace-nowrap py-2.5 pr-4 font-mono text-xs" title={user.address}>
+                        {shortAddress(user.address)}
+                      </td>
+                      <td className="max-w-[16rem] truncate py-2.5 pr-4" title={user.email ?? undefined}>
+                        {user.email || "Passkey user"}
+                      </td>
+                      <td className="whitespace-nowrap py-2.5 pr-4">
+                        <MethodIcon method={user.method} />
+                      </td>
+                      <td className="whitespace-nowrap py-2.5 pr-4 text-muted">{formatDate(user.first_seen)}</td>
+                      <td className="whitespace-nowrap py-2.5 pr-4 text-muted">{formatDate(user.last_seen)}</td>
+                      <td className="whitespace-nowrap py-2.5 text-right">
+                        <Button
+                          variant="ghost"
+                          className="px-2.5 py-1 text-xs"
+                          aria-expanded={open === user.address}
+                          onClick={() => setOpen(open === user.address ? null : user.address)}
+                        >
+                          {open === user.address ? "Hide" : "Transactions"}
+                        </Button>
+                      </td>
+                    </tr>
+                    {open === user.address && (
+                      <tr className="border-b border-line">
+                        <td colSpan={6} className="py-3">
+                          <UserActivity address={user.address} defaultNetwork={network} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

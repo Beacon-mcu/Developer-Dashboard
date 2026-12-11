@@ -7,7 +7,7 @@ export function UsersPage() {
   return (
     <>
       <PageHeader title="Users" description="Everyone who has signed in to this app, and the wallet they got." />
-      <UsersTable clientId={app.client_id} />
+      <UsersTable clientId={app.client_id} network={app.network} />
     </>
   );
 }
