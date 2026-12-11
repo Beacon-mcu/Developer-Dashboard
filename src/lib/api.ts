@@ -22,6 +22,7 @@ export type AppUser = {
   address: string;
   email: string | null;
   method?: "google" | "email" | "passkey" | null; // how they signed in
+  passkey_name?: string | null; // the label they gave their sign-in passkey
   first_seen: number;
   last_seen: number;
 };

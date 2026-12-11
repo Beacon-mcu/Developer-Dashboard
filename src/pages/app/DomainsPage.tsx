@@ -91,7 +91,7 @@ function MobileAppsEditor({ value, onChange }: { value: AllowedApp[]; onChange: 
             className={`${inputClass} h-24 font-mono text-xs`}
             value={prints}
             onChange={(e) => (setPrints(e.target.value), setError(null))}
-            placeholder="14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5"
+            placeholder="Paste a fingerprint, like AA:BB:CC:…:FF (32 pairs)"
             spellCheck={false}
           />
         </Field>
@@ -99,6 +99,7 @@ function MobileAppsEditor({ value, onChange }: { value: AllowedApp[]; onChange: 
       <Button type="button" variant="ghost" onClick={add}>
         Add app
       </Button>
+      <p className="text-xs text-muted">Added apps appear in the list above. Then save.</p>
       {error && <p className="text-sm text-danger-text">{error}</p>}
     </div>
   );

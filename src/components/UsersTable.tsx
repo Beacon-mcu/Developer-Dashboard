@@ -91,7 +91,7 @@ export function UsersTable({ clientId, network }: { clientId: string; network: N
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
                   <th className="whitespace-nowrap py-2 pr-4 font-medium">Wallet</th>
-                  <th className="whitespace-nowrap py-2 pr-4 font-medium">Email</th>
+                  <th className="whitespace-nowrap py-2 pr-4 font-medium">User</th>
                   <th className="whitespace-nowrap py-2 pr-4 font-medium">Sign-in</th>
                   <th className="whitespace-nowrap py-2 pr-4 font-medium">First seen</th>
                   <th className="whitespace-nowrap py-2 pr-4 font-medium">Last seen</th>
@@ -107,8 +107,15 @@ export function UsersTable({ clientId, network }: { clientId: string; network: N
                       <td className="whitespace-nowrap py-2.5 pr-4 font-mono text-xs" title={user.address}>
                         {shortAddress(user.address)}
                       </td>
-                      <td className="max-w-[16rem] truncate py-2.5 pr-4" title={user.email ?? undefined}>
-                        {user.email || "Passkey user"}
+                      <td className="max-w-[16rem] truncate py-2.5 pr-4" title={user.email || user.passkey_name || undefined}>
+                        {user.email ||
+                          (user.passkey_name ? (
+                            <>
+                              {user.passkey_name} <span className="text-muted">· passkey</span>
+                            </>
+                          ) : (
+                            "Passkey user"
+                          ))}
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-4">
                         <MethodIcon method={user.method} />
