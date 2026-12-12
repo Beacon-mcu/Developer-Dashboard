@@ -13,6 +13,8 @@ const SECTION_LABELS: Record<string, string> = {
   domains: "Domains",
 };
 
+const CELL = "flex items-center px-2 text-sm font-medium transition hover:bg-subtle hover:text-ink sm:px-4";
+
 // The top bar of the content panel: the breadcrumb, the links and the profile menu. On phones it also has the
 // button that opens the sidebar drawer (on large screens the sidebar's own button retracts it).
 export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
@@ -26,7 +28,8 @@ export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
         <button onClick={onOpenDrawer} aria-label="Open menu" className="rounded-md p-1.5 text-ink-soft hover:bg-subtle lg:hidden">
           <Icon name="menu" className="h-5 w-5" />
         </button>
-        <Logo className="h-5 text-ink lg:hidden" />
+        <Logo variant="mark" className="h-5 text-ink sm:hidden" />
+        <Logo className="hidden h-5 text-ink sm:inline-block lg:hidden" />
 
         <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-2 text-sm lg:flex">
           {location.pathname.startsWith("/docs") ? (
@@ -60,12 +63,10 @@ export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
         </nav>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+      <div className="flex h-10 shrink-0 items-stretch divide-x divide-dotted divide-line-strong rounded-lg border border-line-strong">
         <NavLink
           to="/pricing"
-          className={({ isActive }) =>
-            `rounded-md px-2.5 py-1.5 text-sm font-medium transition ${isActive ? "text-ink" : "text-muted hover:text-ink"}`
-          }
+          className={({ isActive }) => `${CELL} rounded-l-[7px] ${isActive ? "text-ink" : "text-muted"}`}
         >
           Pricing
         </NavLink>
@@ -74,7 +75,7 @@ export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
           href="https://tally.so/r/aOdByE"
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-md px-2.5 py-1.5 text-sm font-medium text-muted transition hover:text-ink"
+          className={`${CELL} text-muted`}
         >
           Feedback
         </a>

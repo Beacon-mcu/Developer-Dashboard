@@ -9,18 +9,26 @@ import { formatDate } from "../lib/format";
 
 export function Apps() {
   const [apps, setApps] = useState<App[] | null>(appsCache.get());
+  const [archived, setArchived] = useState<App[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     api
-      .listApps()
+      .listAllApps()
       .then((list) => {
-        appsCache.set(list);
-        setApps(list);
+        appsCache.set(list.apps);
+        setApps(list.apps);
+        setArchived(list.archived ?? []);
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load your apps."));
   }, []);
+
+  const restored = (app: App) => {
+    appsCache.upsert(app);
+    setApps(appsCache.get());
+    setArchived((list) => list.filter((a) => a.client_id !== app.client_id));
+  };
 
   return (
     <>
@@ -45,7 +53,7 @@ export function Apps() {
 
       {apps && apps.length === 0 && (
         <div className="rounded-xl border border-dashed border-line-strong bg-surface p-8 text-center sm:p-12">
-          <h2 className="text-lg font-semibold text-ink">Create your first app</h2>
+          <h2 className="text-lg font-semibold text-ink">{archived.length > 0 ? "No active apps" : "Create your first app"}</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted">
             An app is how your project connects to Beacon. It gives you a Client ID to put in your code, so your users can
             sign in with Google and get a Stellar wallet.
@@ -81,7 +89,46 @@ export function Apps() {
         </ul>
       )}
 
+      {archived.length > 0 && <ArchivedApps apps={archived} onRestored={restored} />}
+
       {creating && <CreateAppDialog onClose={() => setCreating(false)} />}
     </>
+  );
+}
+
+function ArchivedApps({ apps, onRestored }: { apps: App[]; onRestored: (app: App) => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const restore = async (clientId: string) => {
+    setBusy(clientId);
+    setError(null);
+    try {
+      onRestored(await api.restoreApp(clientId));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not restore the app.");
+    }
+    setBusy(null);
+  };
+
+  return (
+    <section className="mt-10 max-w-3xl">
+      <h2 className="text-base font-semibold text-ink">Archived</h2>
+      <p className="mt-1 text-sm text-muted">Closed to new users. Existing users can still sign in and use their wallets.</p>
+      {error && <div className="mt-3"><ErrorNote>{error}</ErrorNote></div>}
+      <ul className="mt-4 divide-y divide-line border border-line bg-surface">
+        {apps.map((app) => (
+          <li key={app.client_id} className="flex items-center justify-between gap-4 p-4">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-ink">{app.name}</p>
+              {app.archived_at && <p className="mt-0.5 text-xs text-muted">Archived {formatDate(app.archived_at)}</p>}
+            </div>
+            <Button variant="ghost" className="shrink-0" onClick={() => restore(app.client_id)} disabled={busy !== null}>
+              {busy === app.client_id ? "Restoring…" : "Restore"}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

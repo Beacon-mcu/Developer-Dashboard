@@ -14,9 +14,9 @@ export function SettingsPage() {
       <PageHeader title="Settings" description="Name and network for this app." />
       <div className="max-w-3xl space-y-6">
         <General app={app} onSaved={setApp} />
-        <DeleteApp
+        <ArchiveApp
           app={app}
-          onDeleted={() => {
+          onArchived={() => {
             appsCache.remove(app.client_id);
             navigate("/apps", { replace: true });
           }}
@@ -84,34 +84,40 @@ function General({ app, onSaved }: { app: App; onSaved: (app: App) => void }) {
   );
 }
 
-function DeleteApp({ app, onDeleted }: { app: App; onDeleted: () => void }) {
+function ArchiveApp({ app, onArchived }: { app: App; onArchived: () => void }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const remove = async () => {
+  const archive = async () => {
     setBusy(true);
     setError(null);
     try {
-      await api.deleteApp(app.client_id);
-      onDeleted();
+      await api.archiveApp(app.client_id);
+      onArchived();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not delete the app.");
+      setError(e instanceof Error ? e.message : "Could not archive the app.");
       setBusy(false);
     }
   };
 
   return (
-    <Card title="Delete app" tone="danger" subtitle="Your code will stop working with this Client ID. Your users can no longer open their wallets for this app, so make sure they have moved or backed up anything in them first.">
+    <Card
+      title="Archive app"
+      tone="danger"
+      subtitle="Closes this app to new users and moves it to your archived apps. Existing users keep their wallets, and you can restore the app later."
+    >
       <Button variant="danger" onClick={() => setOpen(true)}>
-        Delete app
+        Archive app
       </Button>
       {open && (
-        <Modal title={`Delete ${app.name}?`} onClose={() => setOpen(false)}>
-          <p className="text-sm text-ink-soft">
-            This removes the app and its user list. Anything using <code className="font-mono">{app.client_id}</code> will
-            stop being able to sign users in. This cannot be undone.
-          </p>
+        <Modal title={`Archive ${app.name}?`} onClose={() => setOpen(false)}>
+          <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-soft">
+            <li>New people can no longer sign up.</li>
+            <li>Existing users can still sign in and use their wallets, so keep your site online for them.</li>
+            <li>The app's settings are locked and it stops counting toward your plan's app limit. Its active users still count.</li>
+            <li>You can restore it from the Apps page.</li>
+          </ul>
           {error && (
             <div className="mt-3">
               <ErrorNote>{error}</ErrorNote>
@@ -121,8 +127,8 @@ function DeleteApp({ app, onDeleted }: { app: App; onDeleted: () => void }) {
             <Button variant="ghost" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button variant="danger" onClick={remove} disabled={busy}>
-              {busy ? "Deleting…" : "Delete app"}
+            <Button variant="danger" onClick={archive} disabled={busy}>
+              {busy ? "Archiving…" : "Archive app"}
             </Button>
           </div>
         </Modal>

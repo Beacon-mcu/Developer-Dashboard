@@ -26,7 +26,7 @@ const beacon = new BeaconAuth({
   clientId: "${clientId}",
   defaultNetwork: "${network}",                 // optional. "testnet" or "mainnet". Defaults to the app's dashboard setting.
   supportedNetworks: ["testnet", "mainnet"],   // optional. Networks switchNetwork() may use. Defaults to just the default one.
-  showWalletUI: true,                          // optional. false = sign low-risk requests (text messages, plain XLM payments) without a prompt.
+  showWalletUI: true,                          // optional. false = sign plain XLM payments without a prompt: testnet only, one payment per transaction. Messages and mainnet always ask.
   walletUrl: "...",                            // optional. Beacon's wallet is built in, so leave this out.
 });
 
@@ -40,7 +40,7 @@ Methods (async unless marked sync):
 - signMessage(message: string): Promise<{ signedMessage, signerAddress }>   signedMessage is a base64 signature (SEP-53).
 - signTransaction(xdr, { networkPassphrase?, address? }): Promise<{ signedTxXdr, signerAddress }>   Signs a transaction I built with @stellar/stellar-sdk. I submit it myself (for example with Horizon).
 - Smart contract calls: build, simulate (prepareTransaction) and send the call with @stellar/stellar-sdk using new rpc.Server(import.meta.env.VITE_SOROBAN_RPC_URL), and use beacon.signTransaction(prepared.toXDR()) to sign. The developer puts the RPC address in .env (testnet has a free public one, https://soroban-testnet.stellar.org; Stellar runs no mainnet RPC: on mainnet they use a provider's address, for example https://mainnet.sorobanrpc.com for light use). Beacon only signs, it does not need the RPC address.
-- signAuthEntry(preimageBase64): Promise<{ signedAuthEntry, signerAddress }>   Soroban authorization entries.
+- signAuthEntry(preimageBase64): Promise<{ signedAuthEntry, signerAddress }>   Soroban authorization entries. Set signatureExpirationLedger to the latest ledger + 60 at most (about 5 minutes). Smart wallets (C... accounts) cannot sign a transaction envelope, so an authorization entry is the only option for them; Beacon wallets are G... accounts.
 - exportWallet(): Promise<{ revealed: true }>   Shows the user their secret key inside the Beacon window, after a warning screen, so they can back it up. The app never receives the key. Rejects with -4 if the user closes it, -6 for external wallets. Needs 0.1.13 or newer.
 - getWalletInterface(): the standard Stellar wallet shape (SEP-43) for libraries such as Stellar Wallets Kit.
 - on(event, callback): returns a function that unsubscribes. Events: "connect" ({ address, network }), "disconnect", "accountChanged" (address | null), "networkChanged" ("testnet" | "mainnet").

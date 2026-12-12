@@ -19,6 +19,16 @@ function GoogleG() {
   );
 }
 
+function TikTokIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+      <path fill="#25F4EE" d="M15.5 3.5c.6 2.1 1.8 3.4 4 3.6v3.2c-1.5-.1-2.8-.5-4-1.3v5.6a5.4 5.4 0 1 1-4.7-5.3v3.4a2.2 2.2 0 1 0 1.5 2.1V3.5h3.2z" />
+      <path fill="#FE2C55" d="M14.2 2.5c.6 2.1 1.8 3.4 4 3.6v2.1c-1.5-.1-2.8-.5-4-1.3v5.6a5.4 5.4 0 1 1-4.7-5.3v2.1a3.3 3.3 0 1 0 2.6 3.2V2.5h2.1z" />
+      <path fill="#111827" d="M14.9 3.5c.6 2.1 1.8 3.4 4 3.6v1.1c-1.5-.1-2.8-.5-4-1.3v5.6a5.4 5.4 0 1 1-4.7-5.3v1.1a4.3 4.3 0 1 0 3.6 4.2V3.5h1.1z" />
+    </svg>
+  );
+}
+
 function Switch({ on, locked, busy, label, onChange }: { on: boolean; locked?: boolean; busy?: boolean; label: string; onChange?: (next: boolean) => void }) {
   return (
     <button
@@ -94,20 +104,24 @@ function Row({
 
 const walletIcon: IconName = "wallet";
 
+// TikTok sign-in is off for every app for now. Also change TIKTOK_ENABLED in the wallet (App.tsx).
+const TIKTOK_ENABLED: boolean = false;
+
 export function AuthenticationPage() {
   const { app, setApp } = useApp();
   const walletsOn = app.auth_methods.includes("wallets");
   const passkeyOn = app.auth_methods.includes("passkey");
   const emailOn = app.auth_methods.includes("email");
   const googleOn = app.auth_methods.includes("google");
+  const tiktokOn = TIKTOK_ENABLED && app.auth_methods.includes("tiktok");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // An app needs at least one way that gives people a Beacon wallet: Google, email or a passkey.
-  const beaconOn = [googleOn, emailOn, passkeyOn].filter(Boolean).length;
+  const beaconOn = [googleOn, tiktokOn, emailOn, passkeyOn].filter(Boolean).length;
   const isLast = (on: boolean) => on && beaconOn === 1;
 
-  const setMethod = async (method: "google" | "wallets" | "passkey" | "email", on: boolean) => {
+  const setMethod = async (method: "google" | "tiktok" | "wallets" | "passkey" | "email", on: boolean) => {
     setBusy(true);
     setError(null);
     try {
@@ -143,6 +157,15 @@ export function AuthenticationPage() {
             label="Google sign-in"
             onChange={(next) => void setMethod("google", next)}
           />
+        </Row>
+
+        <Row
+          icon={<TikTokIcon />}
+          title="TikTok"
+          hint={!TIKTOK_ENABLED ? "Not available right now." : isLast(tiktokOn) ? "Turn on Google, email or passkeys first. An app needs at least one wallet sign-in method." : "Let people sign in with their TikTok account."}
+          details="People who sign in with TikTok get a Beacon wallet. TikTok does not provide an email address through basic Login Kit, so their wallet is tied to their TikTok account ID."
+        >
+          <Switch on={tiktokOn} locked={!TIKTOK_ENABLED || isLast(tiktokOn)} busy={busy} label="TikTok sign-in" onChange={(next) => void setMethod("tiktok", next)} />
         </Row>
 
         <Row

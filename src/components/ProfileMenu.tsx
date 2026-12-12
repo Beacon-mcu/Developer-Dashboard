@@ -47,7 +47,7 @@ export function ProfileMenu() {
 
   if (!email) {
     return (
-      <Link to="/login" className="text-sm font-medium text-brand-text hover:underline">
+      <Link to="/login" className="flex items-center rounded-r-[7px] px-2.5 text-sm font-medium text-brand-text transition hover:bg-subtle sm:px-4">
         Sign in
       </Link>
     );
@@ -64,9 +64,11 @@ export function ProfileMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-text ring-1 ring-line transition hover:ring-line-strong"
+        className="flex h-full w-10 items-center justify-center rounded-r-[7px] transition hover:bg-subtle sm:w-11"
       >
-        {initial}
+        <span className="flex size-7 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-text ring-1 ring-line">
+          {initial}
+        </span>
       </button>
 
       {open && (

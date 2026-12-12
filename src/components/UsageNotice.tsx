@@ -38,10 +38,10 @@ export function UsageNotice({ compact = false }: { compact?: boolean }) {
           aria-label={message ? "Open notifications" : "Notifications"}
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="relative rounded-md p-2 text-muted transition hover:bg-subtle hover:text-ink"
+          className="relative flex h-full w-9 items-center justify-center text-muted transition hover:bg-subtle hover:text-ink sm:w-11"
         >
           <Bell className="size-[18px]" strokeWidth={1.75} />
-          {message && <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-danger" />}
+          {message && <span className="absolute right-2 top-2.5 size-1.5 sm:right-3 rounded-full bg-danger" />}
         </button>
         {open && (
           <div className="absolute right-0 top-11 z-30 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-3 shadow-lg">

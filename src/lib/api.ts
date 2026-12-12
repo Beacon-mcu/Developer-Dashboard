@@ -16,12 +16,13 @@ export type App = {
   auth_methods: string[];
   network: Network;
   created_at: number;
+  archived_at?: number | null; // missing from servers older than archiving
 };
 
 export type AppUser = {
   address: string;
   email: string | null;
-  method?: "google" | "email" | "passkey" | null; // how they signed in
+  method?: "google" | "tiktok" | "email" | "passkey" | null; // how they signed in
   passkey_name?: string | null; // the label they gave their sign-in passkey
   first_seen: number;
   last_seen: number;
@@ -120,6 +121,7 @@ export const api = {
     ),
 
   listApps: () => request<{ apps: App[] }>("/dev/apps").then((r) => r.apps),
+  listAllApps: () => request<{ apps: App[]; archived?: App[] }>("/dev/apps"),
 
   createApp: (name: string) =>
     request<{ app: App }>("/dev/apps", { method: "POST", body: { name } }).then((r) => r.app),
@@ -134,8 +136,11 @@ export const api = {
       (r) => r.app,
     ),
 
-  deleteApp: (clientId: string) =>
-    request<void>(`/dev/apps/${encodeURIComponent(clientId)}`, { method: "DELETE" }),
+  archiveApp: (clientId: string) =>
+    request<void>(`/dev/apps/${encodeURIComponent(clientId)}/archive`, { method: "POST" }),
+
+  restoreApp: (clientId: string) =>
+    request<{ app: App }>(`/dev/apps/${encodeURIComponent(clientId)}/restore`, { method: "POST" }).then((r) => r.app),
 
   listUsers: (clientId: string, limit: number, offset: number) =>
     request<{ total: number; users: AppUser[] }>(

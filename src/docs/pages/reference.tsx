@@ -55,7 +55,7 @@ export function ReferencePage() {
             [<C key="1">clientId</C>, "required", "Your app's Client ID from the dashboard."],
             [<C key="2">defaultNetwork</C>, "the dashboard's network", <>"testnet" or "mainnet", used on login.</>],
             [<C key="3">supportedNetworks</C>, "just the default", <>Networks <C>switchNetwork</C> may use.</>],
-            [<C key="4">showWalletUI</C>, "true", "false signs low-risk requests without a prompt."],
+            [<C key="4">showWalletUI</C>, "true", "false signs single plain XLM payments without a prompt, on testnet only."],
             [<C key="5">walletUrl</C>, "built in", "Only to test a different wallet. Must be https (http only for localhost)."],
           ]}
         />
@@ -211,7 +211,7 @@ export function SecurityPage() {
             keeps the user signed in. It is cleared on logout.
           </li>
           <li>
-            <strong>Nothing risky is signed silently.</strong> Even with the prompt off, contract calls and account changes always ask.
+            <strong>Nothing risky is signed silently.</strong> Even with the prompt off, mainnet, messages, contract calls and account changes always ask.
           </li>
         </ul>
       </Section>

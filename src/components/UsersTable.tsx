@@ -20,11 +20,28 @@ function GoogleG() {
   );
 }
 
+function TikTokIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden>
+      <path fill="#25F4EE" d="M15.5 3.5c.6 2.1 1.8 3.4 4 3.6v3.2c-1.5-.1-2.8-.5-4-1.3v5.6a5.4 5.4 0 1 1-4.7-5.3v3.4a2.2 2.2 0 1 0 1.5 2.1V3.5h3.2z" />
+      <path fill="#FE2C55" d="M14.2 2.5c.6 2.1 1.8 3.4 4 3.6v2.1c-1.5-.1-2.8-.5-4-1.3v5.6a5.4 5.4 0 1 1-4.7-5.3v2.1a3.3 3.3 0 1 0 2.6 3.2V2.5h2.1z" />
+      <path fill="#111827" d="M14.9 3.5c.6 2.1 1.8 3.4 4 3.6v1.1c-1.5-.1-2.8-.5-4-1.3v5.6a5.4 5.4 0 1 1-4.7-5.3v1.1a4.3 4.3 0 1 0 3.6 4.2V3.5h1.1z" />
+    </svg>
+  );
+}
+
 const METHODS: Record<string, { label: string; icon: ReactNode }> = {
   google: { label: "Google", icon: <GoogleG /> },
+  tiktok: { label: "TikTok", icon: <TikTokIcon /> },
   email: { label: "Email code", icon: <Icon name="mail" className="h-4 w-4 text-amber-600" /> },
   passkey: { label: "Passkey", icon: <Icon name="passkey" className="h-4 w-4 text-violet-600" /> },
 };
+
+// Shown when there is no email or passkey name (TikTok never shares an email).
+function fallbackName(method: AppUser["method"]) {
+  const m = method ? METHODS[method] : undefined;
+  return m ? `${m.label} user` : "Unknown user";
+}
 
 // How the person signed in, as an icon (the name shows on hover and to screen readers).
 function MethodIcon({ method }: { method: AppUser["method"] }) {
@@ -114,7 +131,7 @@ export function UsersTable({ clientId, network }: { clientId: string; network: N
                               {user.passkey_name} <span className="text-muted">· passkey</span>
                             </>
                           ) : (
-                            "Passkey user"
+                            fallbackName(user.method)
                           ))}
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-4">

@@ -118,7 +118,8 @@ export function Privacy() {
 
       <Section title="How long we keep it">
         <p>
-          We keep your information while your account exists. Developers can delete apps in the dashboard. To have your
+          We keep your information while your account exists. Developers can archive apps in the dashboard, which
+          closes them to new users and keeps existing users' wallets. To have your
           information removed entirely, ask us using the contact below.
         </p>
       </Section>

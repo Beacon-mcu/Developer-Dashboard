@@ -45,15 +45,7 @@ export default function Playground() {
 
   return (
     <>
-      <PageHeader
-        title="Playground"
-        description={
-          <>
-            Try the SDK live with this app's Client ID. Everything here is the real wallet:{" "}
-            <code className="font-mono text-xs">{WALLET_ADDRESS}</code>
-          </>
-        }
-      />
+      <PageHeader title="Playground" />
 
       <div className="space-y-6">
         <div className="min-w-0 space-y-6">
@@ -242,10 +234,10 @@ function Connection(props: {
               className="mt-0.5 h-4 w-4 accent-[var(--brand)]"
             />
             <span>
-              <span className="font-medium text-ink">Skip the confirmation screen for low-risk requests</span>
+              <span className="font-medium text-ink">Skip the confirmation screen for plain XLM payments</span>
               <span className="mt-0.5 block text-muted">
-                <code className="font-mono">showWalletUI: false</code>. Plain messages and XLM payments are signed without a
-                prompt. Anything risky still asks.{" "}
+                <code className="font-mono">showWalletUI: false</code>. A single XLM payment is signed without a prompt.
+                Messages and everything else still ask.{" "}
                 {props.silentAllowed
                   ? "Testnet only: switching to mainnet is turned off while this is on."
                   : "Not available for a mainnet app."}

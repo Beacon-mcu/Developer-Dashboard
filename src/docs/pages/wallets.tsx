@@ -96,15 +96,16 @@ for (let i = 0; i < 30 && result.status === "NOT_FOUND"; i++) {
 
       <Section id="auth-entry" title="Sign an authorization entry">
         <P>
-          Use <C>authorizeEntry</C> from the Stellar SDK. It builds the preimage for you; Beacon only signs it. Choose an expiry that
-          is soon: the wallet refuses an authorization that stays valid for more than about a day.
+          Use <C>authorizeEntry</C> from the Stellar SDK. It builds the preimage for you; Beacon only signs it. Keep the
+          expiry as short as you can: 12 to 60 ledgers (about 1 to 5 minutes). The wallet refuses an authorization that stays valid for
+          more than about a day.
         </P>
         <FileCode
           name="example.ts"
           code={`import { authorizeEntry } from "@stellar/stellar-sdk";
 
 const { sequence } = await server.getLatestLedger();
-const validUntil = sequence + 100; // about 8 minutes
+const validUntil = sequence + 60; // about 5 minutes
 
 const signed = await authorizeEntry(
   entry, // a SorobanAuthorizationEntry from the simulation
@@ -120,6 +121,11 @@ const signed = await authorizeEntry(
           The wallet reads the entry before it signs. It must be a real authorization for the network the wallet is on. The approval
           screen lists every call the entry allows and every token transfer inside it.
         </P>
+        <Callout>
+          Smart wallets (contract accounts, addresses starting with C) cannot sign a transaction envelope or be its source account. For
+          them, signing an authorization entry is the only option, and a regular G... account submits the transaction and pays the fee.
+          Beacon wallets are G... accounts, so they can do both.
+        </Callout>
       </Section>
     </DocPage>
   );
@@ -273,20 +279,25 @@ await fetch(\`\${friendbotUrl}?addr=\${address}\`);`}
 
 export function SilentSigningPage() {
   return (
-    <DocPage title="Silent signing" description="Sign low-risk requests without a prompt.">
+    <DocPage title="Silent signing" description="Sign plain XLM payments on testnet without a prompt.">
       <Section id="turn-off" title="Turn the prompt off">
         <FileCode name="beacon.ts" code={`const beacon = new BeaconAuth({ clientId, showWalletUI: false });`} />
-        <P>Only low-risk requests are then signed silently:</P>
+        <P>
+          This works on testnet only, for plain XLM payments, one at a time. On mainnet the wallet always asks, whatever you set here.
+        </P>
         <Table
           head={["Signed silently", "Always asks"]}
           rows={[
             [
-              "Text messages, and transactions made only of plain XLM payments from the user's own account.",
-              "Contract calls, authorization entries, signer or threshold changes, account merges, trusting assets, fee bumps, and anything for another account.",
+              "On testnet: a transaction with exactly one plain XLM payment from the user's own account.",
+              "Everything on mainnet, text messages, transactions with more than one operation, contract calls, authorization entries, signer or threshold changes, account merges, trusting assets, fee bumps, and anything for another account.",
             ],
           ]}
         />
-        <Callout tone="warn">Use it only if you are comfortable with your app moving the user's XLM without asking.</Callout>
+        <Callout>
+          Messages always ask because a signed message names no network: one signed silently on testnet could be used to log in to a
+          mainnet service.
+        </Callout>
       </Section>
     </DocPage>
   );
