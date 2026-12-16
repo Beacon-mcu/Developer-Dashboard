@@ -17,7 +17,13 @@ export type App = {
   network: Network;
   created_at: number;
   archived_at?: number | null; // missing from servers older than archiving
+  logo_url?: string | null; // branding; missing from servers older than branding
+  terms_url?: string | null;
+  privacy_url?: string | null;
+  notify_domain_changes?: boolean; // missing from servers older than notification settings (treated as on)
 };
+
+export type Branding = { logo_url: string; terms_url: string; privacy_url: string };
 
 export type AppUser = {
   address: string;
@@ -66,6 +72,7 @@ export class ApiError extends Error {
 // The signed-in developer's session, sent as a Bearer token. It lasts 1 hour.
 let token: string | null = null;
 export const setToken = (value: string | null) => void (token = value);
+export const signedIn = () => token !== null;
 
 // Called when the server says the session is gone (401): the app signs the developer out.
 let onUnauthorized: () => void = () => {};
@@ -135,6 +142,17 @@ export const api = {
     request<{ app: App }>(`/dev/apps/${encodeURIComponent(clientId)}`, { method: "PATCH", body: changes }).then(
       (r) => r.app,
     ),
+
+  updateBranding: (clientId: string, branding: Branding) =>
+    request<{ app: App }>(`/dev/apps/${encodeURIComponent(clientId)}/branding`, { method: "PUT", body: branding }).then(
+      (r) => r.app,
+    ),
+
+  setNotifications: (clientId: string, notify_domain_changes: boolean) =>
+    request<{ app: App }>(`/dev/apps/${encodeURIComponent(clientId)}/notifications`, {
+      method: "PUT",
+      body: { notify_domain_changes },
+    }).then((r) => r.app),
 
   archiveApp: (clientId: string) =>
     request<void>(`/dev/apps/${encodeURIComponent(clientId)}/archive`, { method: "POST" }),

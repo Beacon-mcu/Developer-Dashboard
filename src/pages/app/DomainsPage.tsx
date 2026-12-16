@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { OriginsEditor } from "../../components/OriginsEditor";
-import { Button, Card, ErrorNote, Field, PageHeader, SuccessNote, inputClass } from "../../components/ui";
+import { useAlerts } from "../../components/alerts";
+import { Button, Card, Field, PageHeader, inputClass } from "../../components/ui";
 import { api, type AllowedApp } from "../../lib/api";
 import { useApp } from "./AppLayout";
 
@@ -35,18 +36,17 @@ function MobileAppsEditor({ value, onChange }: { value: AllowedApp[]; onChange: 
   const [id, setId] = useState("");
   const [team, setTeam] = useState("");
   const [prints, setPrints] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const alerts = useAlerts();
 
   const add = () => {
     const result = checkApp(platform, id, team, prints);
-    if ("error" in result) return setError(result.error);
-    if (value.some((a) => a.platform === result.platform && a.id === result.id)) return setError("That app is already in the list.");
-    if (value.length >= MAX_APPS) return setError(`You can add up to ${MAX_APPS} apps.`);
+    if ("error" in result) return alerts.error(result.error);
+    if (value.some((a) => a.platform === result.platform && a.id === result.id)) return alerts.error("That app is already in the list.");
+    if (value.length >= MAX_APPS) return alerts.error(`You can add up to ${MAX_APPS} apps.`);
     onChange([...value, result]);
     setId("");
     setTeam("");
     setPrints("");
-    setError(null);
   };
 
   return (
@@ -72,25 +72,25 @@ function MobileAppsEditor({ value, onChange }: { value: AllowedApp[]; onChange: 
 
       <div className="grid gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
         <Field label="Platform">
-          <select className={inputClass} value={platform} onChange={(e) => (setPlatform(e.target.value as "ios" | "android"), setError(null))}>
+          <select className={inputClass} value={platform} onChange={(e) => setPlatform(e.target.value as "ios" | "android")}>
             <option value="ios">iOS</option>
             <option value="android">Android</option>
           </select>
         </Field>
         <Field label={platform === "ios" ? "Bundle ID" : "Package name"}>
-          <input className={inputClass} value={id} onChange={(e) => (setId(e.target.value), setError(null))} placeholder="com.acme.wallet" spellCheck={false} />
+          <input className={inputClass} value={id} onChange={(e) => setId(e.target.value)} placeholder="com.acme.wallet" spellCheck={false} />
         </Field>
       </div>
       {platform === "ios" ? (
         <Field label="Apple team ID" hint="Apple Developer account, Membership details.">
-          <input className={inputClass} value={team} onChange={(e) => (setTeam(e.target.value), setError(null))} placeholder="ABCDE12345" spellCheck={false} />
+          <input className={inputClass} value={team} onChange={(e) => setTeam(e.target.value)} placeholder="ABCDE12345" spellCheck={false} />
         </Field>
       ) : (
         <Field label="SHA-256 signing certificate fingerprints" hint="One per line. Include your upload key and the Play App Signing key.">
           <textarea
             className={`${inputClass} h-24 font-mono text-xs`}
             value={prints}
-            onChange={(e) => (setPrints(e.target.value), setError(null))}
+            onChange={(e) => setPrints(e.target.value)}
             placeholder="Paste a fingerprint, like AA:BB:CC:…:FF (32 pairs)"
             spellCheck={false}
           />
@@ -100,7 +100,6 @@ function MobileAppsEditor({ value, onChange }: { value: AllowedApp[]; onChange: 
         Add app
       </Button>
       <p className="text-xs text-muted">Added apps appear in the list above. Then save.</p>
-      {error && <p className="text-sm text-danger-text">{error}</p>}
     </div>
   );
 }
@@ -112,18 +111,17 @@ const RESERVED_SCHEMES = ["http", "https", "javascript", "data", "file", "about"
 // Same rules as the backend (normalizeSchemes): "MyApp://" -> "myapp".
 function SchemesEditor({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
   const [input, setInput] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const alerts = useAlerts();
 
   const add = () => {
     const scheme = input.trim().toLowerCase().replace(/:(\/\/)?$/, "");
-    if (!SCHEME.test(scheme)) return setError("Letters, digits, + . or -, starting with a letter. For example myapp.");
-    if (RESERVED_SCHEMES.includes(scheme)) return setError(`${scheme} is not an app's own scheme.`);
-    if (scheme === "exp" || scheme.startsWith("exp+")) return setError("Expo's testing schemes are always allowed: no need to add them.");
-    if (value.includes(scheme)) return setError("That scheme is already in the list.");
-    if (value.length >= MAX_SCHEMES) return setError(`You can add up to ${MAX_SCHEMES} schemes.`);
+    if (!SCHEME.test(scheme)) return alerts.error("Letters, digits, + . or -, starting with a letter. For example myapp.");
+    if (RESERVED_SCHEMES.includes(scheme)) return alerts.error(`${scheme} is not an app's own scheme.`);
+    if (scheme === "exp" || scheme.startsWith("exp+")) return alerts.error("Expo's testing schemes are always allowed: no need to add them.");
+    if (value.includes(scheme)) return alerts.error("That scheme is already in the list.");
+    if (value.length >= MAX_SCHEMES) return alerts.error(`You can add up to ${MAX_SCHEMES} schemes.`);
     onChange([...value, scheme]);
     setInput("");
-    setError(null);
   };
 
   return (
@@ -144,7 +142,7 @@ function SchemesEditor({ value, onChange }: { value: string[]; onChange: (next: 
         <input
           className={inputClass}
           value={input}
-          onChange={(e) => (setInput(e.target.value), setError(null))}
+          onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
           placeholder="myapp"
           spellCheck={false}
@@ -153,27 +151,25 @@ function SchemesEditor({ value, onChange }: { value: string[]; onChange: (next: 
           Add
         </Button>
       </div>
-      {error && <p className="text-sm text-danger-text">{error}</p>}
     </div>
   );
 }
 
 // One save state per card.
 function useSaver() {
-  const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
-  const [error, setError] = useState<string | null>(null);
-  const run = async (action: () => Promise<void>) => {
+  const [state, setState] = useState<"idle" | "saving">("idle");
+  const alerts = useAlerts();
+  const run = async (action: () => Promise<void>, notify?: string) => {
     setState("saving");
-    setError(null);
     try {
       await action();
-      setState("saved");
+      alerts.success("Saved.", { notify });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save.");
-      setState("idle");
+      alerts.error(e instanceof Error ? e.message : "Could not save.");
     }
+    setState("idle");
   };
-  return { state, error, run, reset: () => setState("idle") };
+  return { state, run, reset: () => setState("idle") };
 }
 
 export function DomainsPage() {
@@ -228,9 +224,7 @@ export function DomainsPage() {
                 sites.reset();
               }}
             />
-            {sites.error && <ErrorNote>{sites.error}</ErrorNote>}
-            {sites.state === "saved" && !sitesDirty && <SuccessNote>Saved.</SuccessNote>}
-            <Button onClick={() => sites.run(async () => setApp(await api.updateApp(app.client_id, { allowed_origins: origins })))} disabled={!sitesDirty || sites.state === "saving"}>
+            <Button onClick={() => sites.run(async () => setApp(await api.updateApp(app.client_id, { allowed_origins: origins })), `Websites for ${app.name} were updated.`)} disabled={!sitesDirty || sites.state === "saving"}>
               {sites.state === "saving" ? "Saving…" : "Save domains"}
             </Button>
           </Card>
@@ -253,9 +247,7 @@ export function DomainsPage() {
                   mobile.reset();
                 }}
               />
-              {mobile.error && <ErrorNote>{mobile.error}</ErrorNote>}
-              {mobile.state === "saved" && !appsDirty && <SuccessNote>Saved.</SuccessNote>}
-              <Button onClick={() => mobile.run(async () => setApp(await api.updateApp(app.client_id, { allowed_apps: apps })))} disabled={!appsDirty || mobile.state === "saving"}>
+              <Button onClick={() => mobile.run(async () => setApp(await api.updateApp(app.client_id, { allowed_apps: apps })), `Mobile apps for ${app.name} were updated.`)} disabled={!appsDirty || mobile.state === "saving"}>
                 {mobile.state === "saving" ? "Saving…" : "Save mobile apps"}
               </Button>
             </Card>
@@ -277,9 +269,7 @@ export function DomainsPage() {
                 links.reset();
               }}
             />
-            {links.error && <ErrorNote>{links.error}</ErrorNote>}
-            {links.state === "saved" && !schemesDirty && <SuccessNote>Saved.</SuccessNote>}
-            <Button onClick={() => links.run(async () => setApp(await api.updateApp(app.client_id, { allowed_schemes: schemes })))} disabled={!schemesDirty || links.state === "saving"}>
+            <Button onClick={() => links.run(async () => setApp(await api.updateApp(app.client_id, { allowed_schemes: schemes })), `URL schemes for ${app.name} were updated.`)} disabled={!schemesDirty || links.state === "saving"}>
               {links.state === "saving" ? "Saving…" : "Save URL schemes"}
             </Button>
             </Card>

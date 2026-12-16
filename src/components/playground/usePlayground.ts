@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BeaconAuth, type NetworkId } from "@beaconmcu/auth";
+import { keepWallet, takeKeptWallet } from "../../lib/keptWallet";
 import { explain } from "./explain";
 
 const WALLET_URL = import.meta.env.VITE_WALLET_URL || undefined; // undefined = the production wallet
@@ -21,6 +22,7 @@ export function usePlayground(clientId: string, defaultNetwork: NetworkId, silen
   const [network, setNetwork] = useState<NetworkId>(defaultNetwork);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const nextId = useRef(0);
+  const running = useRef(0); // SDK calls waiting for an answer
 
   const log = useCallback((kind: LogKind, text: string) => {
     const entry: LogEntry = {
@@ -33,14 +35,17 @@ export function usePlayground(clientId: string, defaultNetwork: NetworkId, silen
   }, []);
 
   useEffect(() => {
-    const instance = new BeaconAuth({
+    const key = `${clientId}:${defaultNetwork}:${silent}`;
+    const kept = takeKeptWallet(key);
+    const instance = kept ?? new BeaconAuth({
       clientId,
       walletUrl: WALLET_URL,
       defaultNetwork,
       supportedNetworks: silent ? ["testnet"] : ["testnet", "mainnet"], // no silent signing anywhere near real funds
       showWalletUI: !silent,
     });
-    log("event", `new BeaconAuth({ defaultNetwork: "${defaultNetwork}", showWalletUI: ${!silent} })  wallet: ${WALLET_ADDRESS}`);
+    if (kept) log("event", `still signed in → ${kept.getAddress()}`);
+    else log("event", `new BeaconAuth({ defaultNetwork: "${defaultNetwork}", showWalletUI: ${!silent} })  wallet: ${WALLET_ADDRESS}`);
     setBeacon(instance);
     setNetwork(instance.getNetwork().id);
     setAddress(instance.getAddress());
@@ -67,7 +72,8 @@ export function usePlayground(clientId: string, defaultNetwork: NetworkId, silen
 
     return () => {
       stops.forEach((stop) => stop());
-      instance.destroy();
+      if (running.current === 0) keepWallet(key, instance);
+      else instance.destroy();
       setBeacon(null);
     };
   }, [clientId, defaultNetwork, silent, log]);
@@ -78,6 +84,7 @@ export function usePlayground(clientId: string, defaultNetwork: NetworkId, silen
       if (!beacon) throw new Error("The SDK is still starting. Try again in a moment.");
       log("call", label);
       const started = performance.now();
+      running.current++;
       try {
         const result = await run(beacon);
         log("ok", `${label} → ${JSON.stringify(result) ?? "done"}  (${Math.round(performance.now() - started)} ms)`);
@@ -86,6 +93,8 @@ export function usePlayground(clientId: string, defaultNetwork: NetworkId, silen
         const { message, code } = explain(error);
         log("error", `${label} failed${code !== undefined ? ` [${code}]` : ""}: ${message}`);
         throw error;
+      } finally {
+        running.current--;
       }
     },
     [beacon, log],

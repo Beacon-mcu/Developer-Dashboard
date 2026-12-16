@@ -142,6 +142,14 @@ html {
   scroll-padding-top: 1.5rem; /* anchored docs sections keep some air above them */
 }
 
+/* Still scrolls (wheel, touch, keyboard), but shows no scroll bar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* A visible keyboard focus ring everywhere. */
 :focus-visible {
   outline: 2px solid var(--brand);

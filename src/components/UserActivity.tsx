@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { NETWORKS, type NetworkId } from "@beaconmcu/auth";
 import { formatDate, shortAddress } from "../lib/format";
-import { ErrorNote, Skeleton } from "./ui";
+import { Skeleton } from "./ui";
+import { useErrorAlert } from "./alerts";
 
 const LIMIT = 10;
 
@@ -63,6 +64,7 @@ export function UserActivity({ address, defaultNetwork }: { address: string; def
   const [network, setNetwork] = useState<NetworkId>(defaultNetwork);
   const [rows, setRows] = useState<Row[] | "inactive" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useErrorAlert(error);
   const net = NETWORKS[network];
 
   useEffect(() => {
@@ -110,7 +112,6 @@ export function UserActivity({ address, defaultNetwork }: { address: string; def
         </a>
       </div>
 
-      {error && <ErrorNote>{error}</ErrorNote>}
       {!rows && !error && (
         <div className="space-y-2" aria-busy="true">
           <Skeleton className="h-7 w-full" />

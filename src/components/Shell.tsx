@@ -83,7 +83,7 @@ export function Shell() {
         <div className="min-h-dvh bg-surface lg:h-full lg:min-h-0 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:shadow-sm">
           <Header onOpenDrawer={() => setDrawer(true)} />
 
-          <main className="px-4 py-6 sm:px-6 lg:h-[calc(100%-3.5rem)] lg:overflow-y-auto lg:px-8 lg:py-8">
+          <main className="px-4 py-6 sm:px-6 lg:h-[calc(100%-3.5rem)] lg:overflow-y-auto lg:scrollbar-none lg:px-8 lg:py-8">
             <div className="mx-auto w-full max-w-[1400px]">
               <Outlet />
             </div>

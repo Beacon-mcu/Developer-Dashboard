@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { checkOrigin, MAX_ORIGINS } from "../lib/origins";
+import { useAlerts } from "./alerts";
 import { Button, inputClass } from "./ui";
 
 // The list of live site addresses allowed to open the wallet. Local development needs no entry.
 export function OriginsEditor({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
   const [draft, setDraft] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const alerts = useAlerts();
 
   const add = () => {
     const result = checkOrigin(draft);
-    if ("error" in result) return setError(result.error);
-    if (value.includes(result.origin)) return setError("That address is already in the list.");
-    if (value.length >= MAX_ORIGINS) return setError(`You can add up to ${MAX_ORIGINS} addresses.`);
+    if ("error" in result) return alerts.error(result.error);
+    if (value.includes(result.origin)) return alerts.error("That address is already in the list.");
+    if (value.length >= MAX_ORIGINS) return alerts.error(`You can add up to ${MAX_ORIGINS} addresses.`);
     onChange([...value, result.origin]);
     setDraft("");
-    setError(null);
   };
 
   return (
@@ -42,7 +42,6 @@ export function OriginsEditor({ value, onChange }: { value: string[]; onChange: 
           value={draft}
           onChange={(e) => {
             setDraft(e.target.value);
-            setError(null);
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -57,7 +56,6 @@ export function OriginsEditor({ value, onChange }: { value: string[]; onChange: 
           Add
         </Button>
       </div>
-      {error && <p className="text-sm text-danger-text">{error}</p>}
     </div>
   );
 }

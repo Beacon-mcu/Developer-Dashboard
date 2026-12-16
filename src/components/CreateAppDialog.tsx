@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { appsCache } from "../lib/cache";
-import { Button, ErrorNote, Field, inputClass, Modal } from "./ui";
+import { Button, Field, inputClass, Modal } from "./ui";
+import { useAlerts } from "./alerts";
 
 // Creating an app asks for a name and nothing else. Websites and the network are optional
 // settings on the app's page, and local development works without any setup.
@@ -10,19 +11,18 @@ export function CreateAppDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const alerts = useAlerts();
 
   const create = async () => {
     const trimmed = name.trim();
-    if (!trimmed) return setError("Give your app a name.");
+    if (!trimmed) return alerts.error("Give your app a name.");
     setBusy(true);
-    setError(null);
     try {
       const app = await api.createApp(trimmed);
       appsCache.upsert(app);
       navigate(`/apps/${appsCache.slug(app)}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not create the app.");
+      alerts.error(e instanceof Error ? e.message : "Could not create the app.");
       setBusy(false);
     }
   };
@@ -46,7 +46,6 @@ export function CreateAppDialog({ onClose }: { onClose: () => void }) {
             autoFocus
           />
         </Field>
-        {error && <ErrorNote>{error}</ErrorNote>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel

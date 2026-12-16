@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { api, type Billing } from "../lib/api";
 import { formatDate } from "../lib/format";
-import { Button, ErrorNote, Modal } from "./ui";
+import { Button, Modal } from "./ui";
+import { useAlerts } from "./alerts";
 
 // Changing the saved card goes through the payment service's billing page, which only allows it once "Allow updating payment
 // methods" is switched on in the Bachs dashboard (Settings > Customer portal). Set this to true when it is.
@@ -36,28 +37,27 @@ export function PlanPanel({ billing, onChanged }: { billing: Billing; onChanged:
     ["active", "trialing", "past_due"].includes(billing.status ?? "");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState<"cancel" | "portal" | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const alerts = useAlerts();
 
   const openCardPage = async () => {
     setBusy("portal");
-    setError(null);
     try {
       window.location.assign(await api.billingPortal());
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not open the billing page.");
+      alerts.error(e instanceof Error ? e.message : "Could not open the billing page.");
       setBusy(null);
     }
   };
 
   const cancel = async () => {
     setBusy("cancel");
-    setError(null);
     try {
       await api.cancelSubscription();
       setConfirming(false);
+      alerts.success("Your subscription was cancelled.", { notify: "Your subscription was cancelled. Your plan stays active until the end of the period." });
       onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not cancel. Please try again.");
+      alerts.error(e instanceof Error ? e.message : "Could not cancel. Please try again.");
     } finally {
       setBusy(null);
     }
@@ -110,11 +110,6 @@ export function PlanPanel({ billing, onChanged }: { billing: Billing; onChanged:
         <Meter label="Apps" used={billing.usage.apps} limit={billing.limits?.apps ?? null} />
       </div>
 
-      {error && !confirming && (
-        <div className="mt-4">
-          <ErrorNote>{error}</ErrorNote>
-        </div>
-      )}
 
       {confirming && (
         <Modal title="Cancel your subscription?" onClose={() => (busy ? undefined : setConfirming(false))}>
@@ -126,7 +121,6 @@ export function PlanPanel({ billing, onChanged }: { billing: Billing; onChanged:
             <p className="text-sm text-muted">
               After the Free plan starts, you cannot create apps beyond its limit. Apps and users you already have are kept.
             </p>
-            {error && <ErrorNote>{error}</ErrorNote>}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setConfirming(false)} disabled={busy === "cancel"}>
                 Keep my plan

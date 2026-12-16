@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CreateAppDialog } from "../components/CreateAppDialog";
 import { Icon } from "../components/Icon";
-import { Button, ErrorNote, PageHeader, Skeleton } from "../components/ui";
+import { Button, PageHeader, Skeleton } from "../components/ui";
+import { useAlerts, useErrorAlert } from "../components/alerts";
 import { api, type App } from "../lib/api";
 import { appsCache } from "../lib/cache";
 import { formatDate } from "../lib/format";
@@ -12,6 +13,7 @@ export function Apps() {
   const [archived, setArchived] = useState<App[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  useErrorAlert(error);
 
   useEffect(() => {
     api
@@ -43,7 +45,6 @@ export function Apps() {
         }
       />
 
-      {error && <ErrorNote>{error}</ErrorNote>}
 
       {!apps && !error && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
@@ -98,15 +99,16 @@ export function Apps() {
 
 function ArchivedApps({ apps, onRestored }: { apps: App[]; onRestored: (app: App) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const alerts = useAlerts();
 
   const restore = async (clientId: string) => {
     setBusy(clientId);
-    setError(null);
     try {
-      onRestored(await api.restoreApp(clientId));
+      const app = await api.restoreApp(clientId);
+      onRestored(app);
+      alerts.success(`${app.name} was restored.`, { notify: `${app.name} was restored.` });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not restore the app.");
+      alerts.error(e instanceof Error ? e.message : "Could not restore the app.");
     }
     setBusy(null);
   };
@@ -115,7 +117,6 @@ function ArchivedApps({ apps, onRestored }: { apps: App[]; onRestored: (app: App
     <section className="mt-10 max-w-3xl">
       <h2 className="text-base font-semibold text-ink">Archived</h2>
       <p className="mt-1 text-sm text-muted">Closed to new users. Existing users can still sign in and use their wallets.</p>
-      {error && <div className="mt-3"><ErrorNote>{error}</ErrorNote></div>}
       <ul className="mt-4 divide-y divide-line border border-line bg-surface">
         {apps.map((app) => (
           <li key={app.client_id} className="flex items-center justify-between gap-4 p-4">

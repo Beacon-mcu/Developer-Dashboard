@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
+import { AlertsProvider } from "./components/alerts";
 import { RequireAuth } from "./components/RequireAuth";
 import { Shell } from "./components/Shell";
 import { ThemeProvider } from "./lib/theme";
@@ -25,6 +26,7 @@ export function App() {
     <ThemeProvider>
       <BrowserRouter>
         <AuthProvider>
+          <AlertsProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route
@@ -75,6 +77,7 @@ export function App() {
               <Route path="*" element={<Navigate to="/apps" replace />} />
             </Route>
           </Routes>
+          </AlertsProvider>
         </AuthProvider>
       </BrowserRouter>
     </ThemeProvider>

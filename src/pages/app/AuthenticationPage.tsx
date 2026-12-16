@@ -1,7 +1,8 @@
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Icon, type IconName } from "../../components/Icon";
-import { ErrorNote, PageHeader } from "../../components/ui";
+import { PageHeader } from "../../components/ui";
+import { useAlerts } from "../../components/alerts";
 import { api } from "../../lib/api";
 import { useApp } from "./AppLayout";
 
@@ -115,7 +116,7 @@ export function AuthenticationPage() {
   const googleOn = app.auth_methods.includes("google");
   const tiktokOn = TIKTOK_ENABLED && app.auth_methods.includes("tiktok");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const alerts = useAlerts();
 
   // An app needs at least one way that gives people a Beacon wallet: Google, email or a passkey.
   const beaconOn = [googleOn, tiktokOn, emailOn, passkeyOn].filter(Boolean).length;
@@ -123,14 +124,13 @@ export function AuthenticationPage() {
 
   const setMethod = async (method: "google" | "tiktok" | "wallets" | "passkey" | "email", on: boolean) => {
     setBusy(true);
-    setError(null);
     try {
       const methods = new Set(app.auth_methods);
       if (on) methods.add(method);
       else methods.delete(method);
       setApp(await api.updateApp(app.client_id, { auth_methods: [...methods] }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save.");
+      alerts.error(e instanceof Error ? e.message : "Could not save.");
     } finally {
       setBusy(false);
     }
@@ -200,8 +200,6 @@ export function AuthenticationPage() {
         >
           <Switch on={passkeyOn} locked={isLast(passkeyOn)} busy={busy} label="Passkeys" onChange={(next) => void setMethod("passkey", next)} />
         </Row>
-
-        {error && <ErrorNote>{error}</ErrorNote>}
       </div>
     </>
   );

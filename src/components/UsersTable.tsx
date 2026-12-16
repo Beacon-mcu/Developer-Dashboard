@@ -5,7 +5,9 @@ import { UserActivity } from "./UserActivity";
 import { api, type AppUser } from "../lib/api";
 import { appUsersCache } from "../lib/cache";
 import { formatDate, shortAddress } from "../lib/format";
-import { Button, Card, ErrorNote, Skeleton } from "./ui";
+import { Button, Card, Skeleton } from "./ui";
+import { useAlerts, useErrorAlert } from "./alerts";
+import { Copy } from "lucide-react";
 
 const PAGE_SIZE = 20;
 
@@ -58,6 +60,30 @@ function MethodIcon({ method }: { method: AppUser["method"] }) {
   );
 }
 
+// Copies the full wallet address. Shows when the row is hovered, and when focused by keyboard.
+function CopyAddress({ address }: { address: string }) {
+  const alerts = useAlerts();
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(address);
+      alerts.success("Copied the wallet address.");
+    } catch {
+      alerts.error("Could not copy. Select the address and copy it by hand.");
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void copy()}
+      aria-label="Copy wallet address"
+      title="Copy wallet address"
+      className="flex h-6 w-6 items-center justify-center rounded-md text-muted opacity-0 transition hover:bg-subtle hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+    >
+      <Copy className="size-3.5" strokeWidth={2} />
+    </button>
+  );
+}
+
 // The people who have signed in to this app: how many, and who.
 // A table on every screen; on a phone it scrolls sideways.
 export function UsersTable({ clientId, network }: { clientId: string; network: NetworkId }) {
@@ -65,6 +91,7 @@ export function UsersTable({ clientId, network }: { clientId: string; network: N
   const [open, setOpen] = useState<string | null>(null); // the address whose transactions are showing
   const [data, setData] = useState<{ total: number; users: AppUser[] } | null>(() => appUsersCache.page(clientId, page) ?? null);
   const [error, setError] = useState<string | null>(null);
+  useErrorAlert(error);
 
   useEffect(() => {
     setData(appUsersCache.page(clientId, page) ?? null);
@@ -86,7 +113,6 @@ export function UsersTable({ clientId, network }: { clientId: string; network: N
       title="Users"
       subtitle={data ? `${data.total} ${data.total === 1 ? "person has" : "people have"} signed in to this app.` : undefined}
     >
-      {error && <ErrorNote>{error}</ErrorNote>}
       {!data && !error && (
         <div className="space-y-2" aria-busy="true">
           <Skeleton className="h-9 w-full" />
@@ -102,17 +128,17 @@ export function UsersTable({ clientId, network }: { clientId: string; network: N
 
       {data && data.users.length > 0 && (
         <>
-          {/* a table on every screen size; on a phone it scrolls sideways inside its box */}
-          <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          {/* a table on every screen size, edge to edge in the card; on a phone it scrolls sideways */}
+          <div className="-mx-4 overflow-x-auto sm:-mx-6">
             <table className="w-full min-w-[44rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
-                  <th className="whitespace-nowrap py-2 pr-4 font-medium">Wallet</th>
+                  <th className="whitespace-nowrap py-2 pl-4 pr-4 font-medium sm:pl-6">Wallet</th>
                   <th className="whitespace-nowrap py-2 pr-4 font-medium">User</th>
                   <th className="whitespace-nowrap py-2 pr-4 font-medium">Sign-in</th>
                   <th className="whitespace-nowrap py-2 pr-4 font-medium">First seen</th>
                   <th className="whitespace-nowrap py-2 pr-4 font-medium">Last seen</th>
-                  <th className="py-2 font-medium">
+                  <th className="py-2 pr-4 font-medium sm:pr-6">
                     <span className="sr-only">Transactions</span>
                   </th>
                 </tr>
@@ -120,11 +146,14 @@ export function UsersTable({ clientId, network }: { clientId: string; network: N
               <tbody>
                 {data.users.map((user) => (
                   <Fragment key={user.address}>
-                    <tr className="border-b border-line">
-                      <td className="whitespace-nowrap py-2.5 pr-4 font-mono text-xs" title={user.address}>
-                        {shortAddress(user.address)}
+                    <tr className="group border-b border-line">
+                      <td className="whitespace-nowrap py-2 pl-4 pr-4 font-mono text-xs sm:pl-6" title={user.address}>
+                        <span className="inline-flex items-center gap-1.5">
+                          {shortAddress(user.address)}
+                          <CopyAddress address={user.address} />
+                        </span>
                       </td>
-                      <td className="max-w-[16rem] truncate py-2.5 pr-4" title={user.email || user.passkey_name || undefined}>
+                      <td className="max-w-[16rem] truncate py-2 pr-4" title={user.email || user.passkey_name || undefined}>
                         {user.email ||
                           (user.passkey_name ? (
                             <>
@@ -134,25 +163,25 @@ export function UsersTable({ clientId, network }: { clientId: string; network: N
                             fallbackName(user.method)
                           ))}
                       </td>
-                      <td className="whitespace-nowrap py-2.5 pr-4">
+                      <td className="whitespace-nowrap py-2 pr-4">
                         <MethodIcon method={user.method} />
                       </td>
-                      <td className="whitespace-nowrap py-2.5 pr-4 text-muted">{formatDate(user.first_seen)}</td>
-                      <td className="whitespace-nowrap py-2.5 pr-4 text-muted">{formatDate(user.last_seen)}</td>
-                      <td className="whitespace-nowrap py-2.5 text-right">
-                        <Button
-                          variant="ghost"
-                          className="px-2.5 py-1 text-xs"
+                      <td className="whitespace-nowrap py-2 pr-4 text-muted">{formatDate(user.first_seen)}</td>
+                      <td className="whitespace-nowrap py-2 pr-4 text-muted">{formatDate(user.last_seen)}</td>
+                      <td className="whitespace-nowrap py-2 pr-4 text-right sm:pr-6">
+                        <button
+                          type="button"
+                          className="rounded text-xs font-medium text-brand-text hover:underline"
                           aria-expanded={open === user.address}
                           onClick={() => setOpen(open === user.address ? null : user.address)}
                         >
                           {open === user.address ? "Hide" : "Transactions"}
-                        </Button>
+                        </button>
                       </td>
                     </tr>
                     {open === user.address && (
                       <tr className="border-b border-line">
-                        <td colSpan={6} className="py-3">
+                        <td colSpan={6} className="px-4 py-3 sm:px-6">
                           <UserActivity address={user.address} defaultNetwork={network} />
                         </td>
                       </tr>

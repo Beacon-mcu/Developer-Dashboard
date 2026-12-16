@@ -3,7 +3,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { Icon } from "../components/Icon";
 import { PlanPanel } from "../components/PlanPanel";
-import { Button, ErrorNote, Skeleton, SuccessNote, WarnNote } from "../components/ui";
+import { Button, Skeleton, WarnNote } from "../components/ui";
+import { useAlerts, useErrorAlert } from "../components/alerts";
 import { api, type Billing, type PlanInfo } from "../lib/api";
 
 type Interval = "month" | "year";
@@ -85,7 +86,8 @@ export function Pricing() {
   const [interval, setInterval] = useState<Interval>("month");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const alerts = useAlerts();
+  useErrorAlert(loadError);
 
   useEffect(() => {
     api
@@ -121,17 +123,21 @@ export function Pricing() {
     };
   }, [email, justPaid]);
 
+  useEffect(() => {
+    if (justPaid) alerts.success("Payment received. Your plan updates in a moment.", { notify: "Payment received. Your plan was updated." });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [justPaid]);
+
   const anyYearly = useMemo(() => plans?.some((p) => p.purchasable.year) ?? false, [plans]);
 
   const choose = async (plan: PlanInfo) => {
-    setError(null);
     if (!email) return navigate("/login", { state: { from: "/pricing" } });
     if (!plan.purchasable.month && !plan.purchasable.year) return navigate("/apps");
     setBusyPlan(plan.id);
     try {
       window.location.assign(await api.checkout(plan.id, interval)); // to the payment page
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start the payment. Please try again.");
+      alerts.error(e instanceof Error ? e.message : "Could not start the payment. Please try again.");
       setBusyPlan(null);
     }
   };
@@ -171,16 +177,9 @@ export function Pricing() {
 
       {/* ---- notes ---- */}
       <div className="mx-auto mt-8 max-w-3xl space-y-3 empty:hidden">
-        {justPaid && (
-          <SuccessNote>
-            Payment received. Your plan updates in a moment{current && current !== "free" ? " and is now active" : ""}.
-          </SuccessNote>
-        )}
         {billing?.status === "past_due" && (
           <WarnNote>Your last payment did not go through. Your plan stays active while we try the card again.</WarnNote>
         )}
-        {error && <ErrorNote>{error}</ErrorNote>}
-        {loadError && <ErrorNote>{loadError}</ErrorNote>}
       </div>
 
       {/* ---- your plan, usage, and what you can change ---- */}
