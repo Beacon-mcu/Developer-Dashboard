@@ -20,7 +20,7 @@ export type App = {
   logo_url?: string | null; // branding; missing from servers older than branding
   terms_url?: string | null;
   privacy_url?: string | null;
-  notify_domain_changes?: boolean; // missing from servers older than notification settings (treated as on)
+  notify_domain_changes?: boolean; // missing from servers older than notification settings (shown as off)
 };
 
 export type Branding = { logo_url: string; terms_url: string; privacy_url: string };

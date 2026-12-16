@@ -197,7 +197,7 @@ function BrandingSettings({ app, onSaved }: { app: App; onSaved: (app: App) => v
 // Switches save as soon as they are flipped.
 function NotificationSettings({ app, onSaved }: { app: App; onSaved: (app: App) => void }) {
   const id = useId();
-  const on = app.notify_domain_changes !== false;
+  const on = app.notify_domain_changes === true;
   const [busy, setBusy] = useState(false);
   const alerts = useAlerts();
 
